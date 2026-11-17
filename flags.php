@@ -119,6 +119,21 @@ function getflag($condition, $flagname) {
     return 1; 
 }
 
+// Vallon Zek is 3, Tallon Zek is 4, both is 5
+function getflagvz() { 
+    global $quest_globals;    
+    if (!array_key_exists("zeks",$quest_globals)) return 0; 
+    if ($quest_globals["zeks"]==3 || $quest_globals["zeks"]>=5) return 1;
+    return 0; 
+}
+
+function getflagtz() { 
+    global $quest_globals;    
+    if (!array_key_exists("zeks",$quest_globals)) return 0; 
+    if ($quest_globals["zeks"]>=4) return 1; 
+    return 0; 
+}
+
 function getflagbit($bit, $flagname) {
     global $quest_globals;    
     if (!array_key_exists($flagname,$quest_globals)) return 0; 
@@ -281,8 +296,8 @@ $template->assign_block_vars( "head.flags" , array( 'FLAG' => getflag(5, "fuirst
 $template->assign_block_vars( "head" , array( 'ID' => 9, 'NAME' => $language['FLAG_PoP_SolRoTower']) ); 
 $template->assign_block_vars( "head.flags" , array( 'FLAG' => getflag(1, "zeks"), 'TEXT' => $language['FLAG_PoP_PreMB']) ); 
 $template->assign_block_vars( "head.flags" , array( 'FLAG' => getflag(2, "zeks"), 'TEXT' => $language['FLAG_PoP_MB']) ); 
-$template->assign_block_vars( "head.flags" , array( 'FLAG' => getflag(3, "zeks"), 'TEXT' => $language['FLAG_PoP_VZ']) ); 
-$template->assign_block_vars( "head.flags" , array( 'FLAG' => getflag(4, "zeks"), 'TEXT' => $language['FLAG_PoP_TZ']) ); 
+$template->assign_block_vars( "head.flags" , array( 'FLAG' => getflagvz(), 'TEXT' => $language['FLAG_PoP_VZ']) ); 
+$template->assign_block_vars( "head.flags" , array( 'FLAG' => getflagtz(), 'TEXT' => $language['FLAG_PoP_TZ']) ); 
 $template->assign_block_vars( "head.flags" , array( 'FLAG' => getflag(6, "zeks"), 'TEXT' => $language['FLAG_PoP_MaelinInfo1']) ); 
 $template->assign_block_vars( "head.flags" , array( 'FLAG' => getflag(1, "tylis"), 'TEXT' => $language['FLAG_PoP_PreSaryrn']) ); 
 $template->assign_block_vars( "head.flags" , array( 'FLAG' => getflag(2, "tylis"), 'TEXT' => $language['FLAG_PoP_KoS']) ); 
@@ -294,9 +309,8 @@ $template->assign_block_vars( "head" , array( 'ID' => 10, 'NAME' => $language['F
 $template->assign_block_vars( "head.flags" , array( 'FLAG' => getflag(1, "pofire"), 'TEXT' => $language['FLAG_PoP_PreSolRo']) ); 
 $template->assign_block_vars( "head.flags" , array( 'FLAG' => getflag(1, "zeks"), 'TEXT' => $language['FLAG_PoP_PreMB']) ); 
 $template->assign_block_vars( "head.flags" , array( 'FLAG' => getflag(2, "zeks"), 'TEXT' => $language['FLAG_PoP_MB']) ); 
-// Vallon Zek is 3, Tallon Zek is 4, both is 5
-$template->assign_block_vars( "head.flags" , array( 'FLAG' => getflag(3, "zeks"), 'TEXT' => $language['FLAG_PoP_VZ']) ); 
-$template->assign_block_vars( "head.flags" , array( 'FLAG' => getflag(4, "zeks"), 'TEXT' => $language['FLAG_PoP_TZ']) ); 
+$template->assign_block_vars( "head.flags" , array( 'FLAG' => getflagvz(), 'TEXT' => $language['FLAG_PoP_VZ']) ); 
+$template->assign_block_vars( "head.flags" , array( 'FLAG' => getflagtz(), 'TEXT' => $language['FLAG_PoP_TZ']) ); 
 $template->assign_block_vars( "head.flags" , array( 'FLAG' => getflag(6, "zeks"), 'TEXT' => $language['FLAG_PoP_MaelinInfo1']) ); 
 $template->assign_block_vars( "head.flags" , array( 'FLAG' => getflagbit(2, "sol_room"), 'TEXT' => $language['FLAG_PoP_Arlyxir']) ); 
 $template->assign_block_vars( "head.flags" , array( 'FLAG' => getflagbit(3, "sol_room"), 'TEXT' => $language['FLAG_PoP_Dresolik']) ); 
