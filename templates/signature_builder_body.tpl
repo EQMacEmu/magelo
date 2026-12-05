@@ -2,7 +2,7 @@
   function buildstring() {
     var name = 0;
     if (document.sigform.char.value) {
-      name = document.sigform.char.value;
+      name = encodeURIComponent(document.sigform.char.value);
     } 
     else {
       alert ('{L_NEED_NAME}');
@@ -32,10 +32,10 @@
 	document.sigform.bgcolor.value + "-" +  
 	document.sigform.mainbg.value + "-" +  
 	document.sigform.mainscreen.value + "/" +  
-	name + ".png";
+	name + ".png{SIG_REALM}";
 
-    document.sigform.bbcode.value = "[url=" + sigdir + "character.php?char=" + name + "][img]" + path + "[/img][/url]";
-    document.sigform.html.value = "<a href='" + sigdir + "character.php?char=" + name + "'><img src='" + path + "'></a>";
+    document.sigform.bbcode.value = "[url=" + sigdir + "character.php?char=" + name + "{PROFILE_REALM}][img]" + path + "[/img][/url]";
+    document.sigform.html.value = "<a href='" + sigdir + "character.php?char=" + name + "{PROFILE_REALM}'><img src='" + path + "'></a>";
     document.preview.src = path;
 
   }
@@ -227,7 +227,7 @@
 	        <textarea name='html' class='SigBuilder' style="width:500px;height:50px;"></textarea><br>
 	        <br>
 	        {L_PREVIEW}<br>	        
-	        <img name='preview' src="{SIGNATURE_DIR}cbsig/0/0/0/0/0/0/0.png">
+	        <img name='preview' src="{SIGNATURE_DIR}cbsig/0/0/0/0/0/0/0.png{SIG_REALM}">
 	      </td></tr>
 	    </table>
 	  </div>

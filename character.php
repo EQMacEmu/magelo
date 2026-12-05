@@ -38,13 +38,14 @@ include_once("include/calculatestats.php");
 global $game_db;
 																							
 //if character name isnt provided post error message and exit
-if(!$_GET['char']) message_die($language['MESSAGE_ERROR'],$language['MESSAGE_NO_CHAR']);
+if(empty($_GET['char'])) message_die($language['MESSAGE_ERROR'],$language['MESSAGE_NO_CHAR']);
 else $charName = $_GET['char'];
 
 //character initializations - rewritten 9/28/2014
 $char = new profile($charName); //the profile class will sanitize the character name
 $charID = $char->char_id(); 
-$mypermission = GetPermissions($char->GetValue('gm'), $char->GetValue('anon'), $char->char_id());
+$gm = $char->GetValue('gm');
+$mypermission = GetPermissions($gm, $char->GetValue('anon'), $char->char_id());
 
 //block view if user level doesnt have permission
 if ($mypermission['inventory'] && !isAdmin()) message_die($language['MESSAGE_ERROR'],$language['MESSAGE_ITEM_NO_VIEW']);
@@ -190,14 +191,14 @@ FROM character_magelo_stats
 WHERE id = $charID";
 if (defined('DB_PERFORMANCE')) dbp_query_stat('query', $query); //added 9/28/2014
 $results = $game_db->query($query);
-$character_magelo_stats = array();
-if(numRows($results) != 0)
-{
-  $row = fetchRows($results);
-  $character_magelo_stats = $row[0];
+$character_magelo_stats = $results->fetch_assoc();
+if (!$character_magelo_stats) {
+  // A character can exist before its first stats snapshot.
+  $character_magelo_stats = array_fill_keys(array_column($results->fetch_fields(), 'name'), null);
 }
 
 //load guild name
+$guild_name = '';
 //rewritten because the guild id was removed from the profile 9/26/2014
 $query = "SELECT guilds.name, guild_members.rank, guild_members.banker
           FROM guilds
@@ -414,7 +415,6 @@ foreach ($allitems as $value) {
 
 $template->pparse('character');
 
-$template->destroy;
 
 //added to monitor database performance 9/28/2014
 if (defined('DB_PERFORMANCE')) print dbp_dump_buffer('query');

@@ -43,7 +43,7 @@ include_once("include/functions.php");
 global $game_db;
 
 //if character name isnt provided post error message and exit 
-if(!$_GET['char']) message_die($language['MESSAGE_ERROR'],$language['MESSAGE_NO_CHAR']); 
+if(empty($_GET['char'])) message_die($language['MESSAGE_ERROR'],$language['MESSAGE_NO_CHAR']);
 else $charName = $_GET['char'];
 
 //character initializations - rewritten 9/28/2014
@@ -381,7 +381,6 @@ $template->assign_block_vars( "head.flags" , array( 'FLAG' => getflag(1, "cl_sol
 
 $template->pparse('flags'); 
 
-$template->destroy; 
 
 //added to monitor database performance 9/28/2014
 if (defined('DB_PERFORMANCE')) print dbp_dump_buffer('query');

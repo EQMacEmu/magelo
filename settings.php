@@ -102,7 +102,6 @@ $template->assign_vars(array(
 
 $template->pparse('settings');
 
-$template->destroy;
 
 //added to monitor database performance 9/28/2014
 if (defined('DB_PERFORMANCE')) print dbp_dump_buffer('query');

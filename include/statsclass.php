@@ -28,46 +28,46 @@ if ( !defined('INCHARBROWSER') )
 
 class stats {
 
-	var $myhp;
-	var $mymana;
-	var $myendurance;
-	var $myAC;
-	var $mySTR;
-	var $mySTA;
-	var $myAGI;
-	var $myDEX;
-	var $myWIS;
-   var $myHSTR; //added 7 lines 2/25/2014
-   var $myHSTA; 
-   var $myHAGI; 
-   var $myHDEX; 
-   var $myHWIS; 
-   var $myHINT; 
-   var $myHCHA; 
-	var $myINT;
-	var $myCHA;
-	var $myMR;
-	var $myPR;
-	var $myCR;
-	var $myFR;
-	var $myDR;
-   var $myHMR;  //added 5 lines 2/25/2014
-   var $myHPR; 
-   var $myHCR; 
-   var $myHFR; 
-   var $myHDR; 
-	var $myFT;
-	var $myDS;
-	var $myregen;
-	var $myattack;
-	var $myhaste;
-   var $myWT; 
+	var $myhp = 0;
+	var $mymana = 0;
+	var $myendurance = 0;
+	var $myAC = 0;
+	var $mySTR = 0;
+	var $mySTA = 0;
+	var $myAGI = 0;
+	var $myDEX = 0;
+	var $myWIS = 0;
+   var $myHSTR = 0; //added 7 lines 2/25/2014
+   var $myHSTA = 0;
+   var $myHAGI = 0;
+   var $myHDEX = 0;
+   var $myHWIS = 0;
+   var $myHINT = 0;
+   var $myHCHA = 0;
+	var $myINT = 0;
+	var $myCHA = 0;
+	var $myMR = 0;
+	var $myPR = 0;
+	var $myCR = 0;
+	var $myFR = 0;
+	var $myDR = 0;
+   var $myHMR = 0; //added 5 lines 2/25/2014
+   var $myHPR = 0;
+   var $myHCR = 0;
+   var $myHFR = 0;
+   var $myHDR = 0;
+	var $myFT = 0;
+	var $myDS = 0;
+	var $myregen = 0;
+	var $myattack = 0;
+	var $myhaste = 0;
+   var $myWT = 0;
 
 
    public function additem($row){
       $this->myhp += $row['hp'];
       $this->mymana += $row['mana'];
-      $this->myendurance += $row['endur'];
+      $this->myendurance += $row['endur'] ?? 0;
       $this->myAC += $row['ac'];
       $this->mySTR += $row['astr'];
       $this->mySTA += $row['asta'];
@@ -76,28 +76,28 @@ class stats {
       $this->myWIS += $row['awis'];
       $this->myINT += $row['aint'];
       $this->myCHA += $row['acha'];
-      $this->myHSTR += $row['heroic_str'];  //added 7 lines 2/25/2014
-      $this->myHSTA += $row['heroic_sta']; 
-      $this->myHAGI += $row['heroic_agi']; 
-      $this->myHDEX += $row['heroic_dex']; 
-      $this->myHWIS += $row['heroic_wis']; 
-      $this->myHINT += $row['heroic_int']; 
-      $this->myHCHA += $row['heroic_cha']; 
+      $this->myHSTR += $row['heroic_str'] ?? 0;  //added 7 lines 2/25/2014
+      $this->myHSTA += $row['heroic_sta'] ?? 0;
+      $this->myHAGI += $row['heroic_agi'] ?? 0;
+      $this->myHDEX += $row['heroic_dex'] ?? 0;
+      $this->myHWIS += $row['heroic_wis'] ?? 0;
+      $this->myHINT += $row['heroic_int'] ?? 0;
+      $this->myHCHA += $row['heroic_cha'] ?? 0;
       $this->myMR += $row['mr'];
       $this->myPR += $row['pr'];
       $this->myCR += $row['cr'];
       $this->myFR += $row['fr'];
       $this->myDR += $row['dr'];
-      $this->myHMR += $row['heroic_mr'];  //added 5 lines 2/25/2014
-      $this->myHPR += $row['heroic_pr']; 
-      $this->myHCR += $row['heroic_cr']; 
-      $this->myHFR += $row['heroic_fr']; 
-      $this->myHDR += $row['heroic_dr']; 
-      $this->myFT += $row['manaregen'];
-      $this->myDS += $row['damageshield'];
-      $this->myregen += $row['regen'];
-      $this->myattack += $row['attack'];
-      $this->myhaste = max($row['haste'],$this->myhaste); //only save highest haste
+      $this->myHMR += $row['heroic_mr'] ?? 0;  //added 5 lines 2/25/2014
+      $this->myHPR += $row['heroic_pr'] ?? 0;
+      $this->myHCR += $row['heroic_cr'] ?? 0;
+      $this->myHFR += $row['heroic_fr'] ?? 0;
+      $this->myHDR += $row['heroic_dr'] ?? 0;
+      $this->myFT += $row['manaregen'] ?? 0;
+      $this->myDS += $row['damageshield'] ?? 0;
+      $this->myregen += $row['regen'] ?? 0;
+      $this->myattack += $row['attack'] ?? 0;
+      $this->myhaste = max($row['haste'] ?? 0,$this->myhaste); //only save highest haste
    }
 
    public function addwt($wt) {

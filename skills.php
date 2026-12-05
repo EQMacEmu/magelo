@@ -33,7 +33,7 @@ include_once("include/functions.php");
 
 													
 //if character name isnt provided post error message and exit
-if(!$_GET['char']) message_die($language['MESSAGE_ERROR'],$language['MESSAGE_NO_CHAR']);
+if(empty($_GET['char'])) message_die($language['MESSAGE_ERROR'],$language['MESSAGE_NO_CHAR']);
 else $charName = $_GET['char'];
 
 
@@ -201,7 +201,6 @@ if (!$mypermission['languageskills']) {
 
 $template->pparse('skills');
 
-$template->destroy;
 
 
 //added to monitor database performance 9/28/2014

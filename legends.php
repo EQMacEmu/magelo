@@ -30,11 +30,11 @@ include_once("include/functions.php");
 
 global $game_db;
 
-$start		= (($_GET['start'])		? $_GET['start'] 	: "0");
-$orderby	= (($_GET['orderby'])		? $_GET['orderby'] 	: "name");
-$direction	= (($_GET['direction']=="DESC")	? "DESC" 		: "ASC");
-$name	        = $_GET['name'];
-$guild	        = $_GET['guild'];
+$start = ($_GET['start'] ?? '') ?: '0';
+$orderby = ($_GET['orderby'] ?? '') ?: 'name';
+$direction = ($_GET['direction'] ?? '') === 'DESC' ? 'DESC' : 'ASC';
+$name = $_GET['name'] ?? '';
+$guild = $_GET['guild'] ?? '';
 
 //build baselink
 $baselink="legends.php?name=$name&guild=$guild";
@@ -116,7 +116,6 @@ if(numRows($results) > 0) {
 $template->pparse('body');
 
 //added this, it was forgotten originall 9/28/2014
-$template->destroy;
 
 //added to monitor database performance 9/28/2014
 if (defined('DB_PERFORMANCE')) print dbp_dump_buffer('query');

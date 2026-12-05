@@ -71,7 +71,7 @@ class item {
            $this->myaugcount++;          
          } 
 
-         public function item($row) { 
+         public function __construct($row) {
            $this->myslot = $row['myslot']; 
            $this->myhtml = GetItem($row); 
            $this->myslotcount = $row['bagslots']; 

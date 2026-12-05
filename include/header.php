@@ -22,7 +22,8 @@ if ( !defined('INCHARBROWSER') )
 {
 	die("Hacking attempt");
 }
-include("config.php");
+global $tlp, $mytitle, $version, $adscript;
+include_once(__DIR__ . "/config.php");
 
 $template->set_filenames(array(
   'header' => 'header_body.tpl')
@@ -47,6 +48,5 @@ $template->assign_vars(array(
 
 $template->pparse('header');
 
-$template->destroy;
 
 ?>

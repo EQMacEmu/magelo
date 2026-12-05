@@ -40,7 +40,7 @@ include_once("include/functions.php");
 global $game_db;
 
 //if character name isnt provided post error message and exit
-if(!$_GET['char']) message_die($language['MESSAGE_ERROR'],$language['MESSAGE_NO_CHAR']);
+if(empty($_GET['char'])) message_die($language['MESSAGE_ERROR'],$language['MESSAGE_NO_CHAR']);
 else $charName = $_GET['char'];
 
 //character initializations - rewritten 9/28/2014
@@ -103,17 +103,18 @@ foreach ($aatabs as $key => $value) {
   if (defined('DB_PERFORMANCE')) dbp_query_stat('query', $query); //added 9/28/2014
   $results = $game_db->query($query);
   foreach($results AS $row) {
+    $rank = $aa_array[$row['skill_id']] ?? 0;
     //calculate cost
-    for($i = 1 ; $i <= $aa_array[$row['skill_id']] ; $i++) {
+    for($i = 1 ; $i <= $rank ; $i++) {
       $SpentAA += $row['cost'] + ($row['cost_inc'] * ($i - 1));
     }
     $next_level_cost = "";
-    if($row['max_level'] > $aa_array[$row['skill_id']])
-      $next_level_cost = $row['cost'] + $row['cost_inc'] * $aa_array[$row['skill_id']];
+    if($row['max_level'] > $rank)
+      $next_level_cost = $row['cost'] + $row['cost_inc'] * $rank;
     $template->assign_block_vars("boxes.aas", array( 
       'COLOR' => $next_level_cost == "" ? '#CCCCCC' : '#FFFFFF',
       'NAME' => $row['name'],
-      'CUR' => sprintf("%d", $aa_array[$row['skill_id']]),
+      'CUR' => sprintf("%d", $rank),
       'MAX' => $row['max_level'],
       'COST' => $next_level_cost)
     );
@@ -145,7 +146,6 @@ $template->assign_vars(array(
 );
 
 $template->pparse('aas');
-$template->destroy;
 
 //added to monitor database performance 9/28/2014
 if (defined('DB_PERFORMANCE')) print dbp_dump_buffer('query');

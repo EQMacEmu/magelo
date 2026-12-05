@@ -228,6 +228,25 @@ $dbitypes[23]="Wind Instrument";
 $tbraces="races";
 $tbspells="spells_new";
 
+$dbbagtypes = array(
+	1 => "Quest",
+	9 => "Alchemy",
+	10 => "Tinkering",
+	12 => "Poison making",
+	13 => "Special quests",
+	14 => "Baking",
+	15 => "Baking",
+	16 => "Tailoring",
+	18 => "Fletching",
+	20 => "Jewelry",
+	30 => "Pottery",
+	24 => "Research",
+	25 => "Research",
+	26 => "Research",
+	27 => "Research",
+	46 => "Fishing"
+);
+
 // Body types (bodytypes.h)
 $dbbodytypes=array(
   "Unknown", // 0

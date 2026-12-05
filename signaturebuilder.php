@@ -17,17 +17,6 @@
  *      added code to monitor database performance
  ***************************************************************************/
  
-//for getting server locations for bbcode
-function GetFileDir($php_self){ 
-$filename = explode("/", $php_self); // THIS WILL BREAK DOWN THE PATH INTO AN ARRAY 
-for( $i = 0; $i < (count($filename) - 1); ++$i ) { 
-$filename2 .= $filename[$i].'/'; 
-} 
-return $filename2; 
-} 
-
-
- 																																
 define('INCHARBROWSER', true);
 include_once("include/config.php");
 include_once("include/language.php");
@@ -52,7 +41,9 @@ $template->set_filenames(array(
 );
 
 $template->assign_vars(array( 
-  'SIGNATURE_DIR' => "http://".$_SERVER['HTTP_HOST'].GetFileDir($_SERVER['PHP_SELF']),
+  'SIGNATURE_DIR' => rtrim($signature_base_url ?? "https://magelo.takproject.net", "/") . "/",
+  'SIG_REALM' => $tlp ? '?tlp=1' : '',
+  'PROFILE_REALM' => $tlp ? '&tlp=1' : '',
   'CAN_CHANGE_FONT_SIZE' => (SERVER_HAS_FREETYPE) ? "" : "Disabled",
    
   'L_SIGNATURE_BUILDER' => $language['SIGNATURE_SIGNATURE_BUILDER'],
@@ -200,7 +191,6 @@ for ($i = 5; $i <= 40; $i++ ) {
 
 $template->pparse('sigbuild');
 
-$template->destroy;
 
 
 //added to monitor database performance 9/28/2014

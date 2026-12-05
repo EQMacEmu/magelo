@@ -668,7 +668,7 @@ class profile {
     **              CONSTRUCTOR                **
     ********************************************/
    // get the basic data, like char id.
-   function __construct($name) {
+   function __construct($name, $message_handler = 'message_die') {
       global $language, $game_db;
 
       //we can't call the local query method as it assumes the character id
@@ -676,7 +676,7 @@ class profile {
       $table_name = "character_data";
 
       //don't go sticking just anything in the database
-      if (!IsAlphaSpace($name)) message_die($language['MESSAGE_ERROR'],$language['MESSAGE_NAME_ALPHA']);
+      if (!IsAlphaSpace($name)) $message_handler($language['MESSAGE_ERROR'],$language['MESSAGE_NAME_ALPHA']);
 
       //build the query
       $template = "SELECT * FROM `%s` WHERE `name` = '%s'";
@@ -686,7 +686,7 @@ class profile {
       if (defined('DB_PERFORMANCE')) dbp_query_stat('query', $query);
 
       //get the results/error
-      $results = $game_db->query($query) or message_die('profile.php', $query, mysql_error());
+      $results = $game_db->query($query) or $message_handler('Database error', 'Unable to read character data.');
 
       //collect the data from returned row
       if($row = fetchRows($results)) {
@@ -695,7 +695,7 @@ class profile {
          $this->account_id = $row[0]['account_id'];
          $this->char_id = $row[0]['id'];
       }
-      else message_die($language['MESSAGE_ERROR'],$language['MESSAGE_NO_FIND']);
+      else $message_handler($language['MESSAGE_ERROR'],$language['MESSAGE_NO_FIND']);
    }
 
    /********************************************
@@ -797,18 +797,11 @@ class profile {
          $results = $this->_doCharacterQuery($table_name);
 
          //parse the results
-         if(numRows($results) != 0) {
-            //this is a table with two primary keys, we need to load it
-            //into a supporting array, indexed by it's second pk
-            $temp_array = array();
-
-             foreach($results AS $row) {
-               $temp_array[$row[$second_column_name]] = $row;
-            }
-
-            $this->cached_tables[$table_name] = $temp_array;
+         // A new character may have no purchased AAs or trained skills.
+         $this->cached_tables[$table_name] = array();
+         foreach ($results as $row) {
+            $this->cached_tables[$table_name][$row[$second_column_name]] = $row;
          }
-         else message_die('profile.php', sprintf($language['MESSAGE_PROF_NOROWS'], $table_name),$language['MESSAGE_ERROR']);
       }
 
       //hand the table/record over
@@ -851,7 +844,7 @@ class profile {
       if (defined('DB_PERFORMANCE')) dbp_query_stat('query', $query);
 
       //get the results/error
-       $results = $game_db->query($query) or message_die('profile.php', $query, mysql_error());
+       $results = $game_db->query($query) or message_die('Database error', 'Unable to read character data.');
 
       //serve em up
       return $results;

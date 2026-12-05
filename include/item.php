@@ -35,15 +35,9 @@ global $game_db;
 function GetFieldByQuery($field, $query) {
 	global $game_db;
 	if (defined('DB_PERFORMANCE')) { dbp_query_stat('query', $query); } //added 9/28/2014
-	$QueryResult = $game_db->query($query) or message_die('mysql.php','GetFiedByQuery',$query,mysql_error());
-	if(numRows($QueryResult) > 0) {
-		$rows = fetchRows($QueryResult) or message_die('mysql.php','GetFiedByQuery',"MYSQL_FETCH_ARRAY",mysql_error());
-		$Result = $rows[0][$field];
-	}
-	else {
-		$Result = "";
-	}
-	return $Result;
+	$result = $game_db->query($query) or message_die('Database error', 'Unable to read item data.');
+	$row = $result->fetch_assoc();
+	return $row[$field] ?? "";
 }
 
 function strtolower_ucfirst($txt) {
@@ -58,6 +52,8 @@ function strtolower_ucfirst($txt) {
 /** Returns the list of slot names '$val' corresponds to (as a bit field) */
 function getslots($val)
 { global $dbslots;
+	$Result = "";
+	$v = "";
 	reset($dbslots);
 	do
 	{ $key=key($dbslots);
@@ -106,6 +102,8 @@ function getclasses($val) {
 
 function getdeities($val) {
 	global $dbideities;
+	$res = "";
+	$v = "";
 	reset($dbideities);
 	do {
 		$key=key($dbideities);
@@ -152,7 +150,7 @@ function getsize($val) {
 /** Returns an items stats formatted for display. */
 
 function GetItem($item) {
-	global $dbelements, $dbskills, $dam2h, $dbitypes, $tbspells, $tbraces, $dbbodytypes, $dbbardskills;
+	global $dbelements, $dbskills, $dam2h, $dbitypes, $tbspells, $tbraces, $dbbodytypes, $dbbardskills, $dbbagtypes;
 
 	//return buffer, build item here
 	$Output = "";
@@ -164,8 +162,8 @@ function GetItem($item) {
 	if($item["itemtype"] == 54)  { $Output .= "$spaceswitch AUGMENTATION"; $spaceswitch= " "; }
 	if($item["magic"] == 1)      { $Output .= "$spaceswitch MAGIC ITEM";   $spaceswitch= " "; }
 	$i = 0;
-	if($item["lore"][$i] == "*")   { $i++; $Output .= "$spaceswitch LORE ITEM";    $spaceswitch= " "; }
-	if($item["lore"][$i] == "#")   { $Output .= "$spaceswitch ARTIFACT";    $spaceswitch= " "; }
+	if(($item["lore"][$i] ?? "") == "*")   { $i++; $Output .= "$spaceswitch LORE ITEM";    $spaceswitch= " "; }
+	if(($item["lore"][$i] ?? "") == "#")   { $Output .= "$spaceswitch ARTIFACT";    $spaceswitch= " "; }
 	if($item["nodrop"] == 0)     { $Output .= "$spaceswitch NO TRADE";       $spaceswitch= " "; }
 	if($item["norent"] == 0)     { $Output .= "$spaceswitch NO RENT";       $spaceswitch= " "; }
 	$Output .= "<br>\n";
@@ -175,8 +173,8 @@ function GetItem($item) {
 	if($item["clicktype"]>0 && $item["maxcharges"]>0) { $Output .= "Charges: ".$item["maxcharges"]."<br>\n"; }
 	// Augmentation type
 	if($item["itemtype"] == 54) {
-		//if($item["augtype"] > 0) { $Output .= $tab."Augmentation type: ".$item["augtype"]."<br>\n"; }            //removed 2/25/2014
-		if($item["augtype"] > 0) { $Output .= $tab."Augmentation type: ".getaugtype($item["augtype"])."<br>\n"; }  //added 2/25/2014
+		//if(($item["augtype"] ?? 0) > 0) { $Output .= $tab."Augmentation type: ".$item["augtype"]."<br>\n"; }            //removed 2/25/2014
+		if(($item["augtype"] ?? 0) > 0) { $Output .= $tab."Augmentation type: ".getaugtype($item["augtype"])."<br>\n"; }  //added 2/25/2014
 		else { $Output .= $tab."Augmentation type: for all slots<br>\n"; }
 	}
 
@@ -187,7 +185,7 @@ function GetItem($item) {
 	if($item["bagslots"] > 0) {
 		$Output .= $tab."Item type: Container<br>\n";
 		$Output .= $tab."Number of slots: ".$item["bagslots"]."<br>\n";
-		if($item["bagtype"] > 0) { $Output .= $tab."Trade skill container: ".$dbbagtypes[$item["bagtype"]]."<br>\n"; }
+		if(isset($dbbagtypes[$item["bagtype"]])) { $Output .= $tab."Trade skill container: ".$dbbagtypes[$item["bagtype"]]."<br>\n"; }
 		if($item["bagwr"] > 0) { $Output .= $tab."Weight reduction: ".$item["bagwr"]."%<br>\n"; }
 		$Output .= $tab."This can hold ".strtoupper(getsize($item["bagsize"]))." and smaller items.<br>\n";
 	}
@@ -220,7 +218,7 @@ function GetItem($item) {
 	}
 
 	//backstab dmg, added 2/24/2014
-	if($item["backstabdmg"] > 0)
+	if(($item["backstabdmg"] ?? 0) > 0)
 	{
 		$Output .= "Backstab Damage: " . $item["backstabdmg"] . "<br>\n";
 	}
@@ -233,7 +231,7 @@ function GetItem($item) {
 	if (($item["elemdmgtype"]>0) AND ($item["elemdmgamt"]!=0)) { $Output .= $tab.strtolower_ucfirst($dbelements[$item["elemdmgtype"]])." DMG: ".sign($item["elemdmgamt"])."<br>\n"; }
 
 	//Bane DMG
-	if (($item["banedmgrace"]>0) AND ($item["banedmgraceamt"]!=0)) {
+	if (($item["banedmgrace"]>0) AND (($item["banedmgraceamt"] ?? 0)!=0)) {
 		$Output .= $tab."Bane DMG: ";
 		$Output .= GetFieldByQuery("name","SELECT name FROM $tbraces WHERE id=".$item["banedmgrace"]);
 		$Output .= " ".sign($item["banedmgraceamt"])."<br>\n";
@@ -266,24 +264,24 @@ function GetItem($item) {
 	if($item[ "acha"] != 0)  $Stats .= " CHA: "           .sign($item ["acha"]);
 	if($item[   "hp"] != 0)  $Stats .= " HP: "            .sign($item   ["hp"]);
 	if($item[ "mana"] != 0)  $Stats .= " MANA: "          .sign($item ["mana"]);
-	if($item["endur"] != 0)  $Stats .= " Endurance: "     .sign($item["endur"]);*/
+	if(($item["endur"] ?? 0) != 0)  $Stats .= " Endurance: "     .sign($item["endur"]);*/
 	if($item[ "astr"] != 0)  $Stats        .= " STR: "            . $item ["astr"];
-	if($item["heroic_str"] != 0) $Stats .= " " . $item["heroic_str"] ;
+	if(($item["heroic_str"] ?? 0) != 0) $Stats .= " " . $item["heroic_str"] ;
 	if($item[ "asta"] != 0)  $Stats        .= " STA: "            . $item ["asta"];
-	if($item["heroic_sta"] != 0) $Stats .= " " . $item["heroic_sta"] ;
+	if(($item["heroic_sta"] ?? 0) != 0) $Stats .= " " . $item["heroic_sta"] ;
 	if($item[ "aagi"] != 0)  $Stats        .= " AGI: "            . $item ["aagi"];
-	if($item["heroic_agi"] != 0) $Stats .= " " . $item["heroic_agi"] ;
+	if(($item["heroic_agi"] ?? 0) != 0) $Stats .= " " . $item["heroic_agi"] ;
 	if($item[ "adex"] != 0)  $Stats        .= " DEX: "            . $item ["adex"];
-	if($item["heroic_dex"] != 0) $Stats .= " " . $item["heroic_dex"] ;
+	if(($item["heroic_dex"] ?? 0) != 0) $Stats .= " " . $item["heroic_dex"] ;
 	if($item[ "awis"] != 0)  $Stats        .= " WIS: "            . $item ["awis"];
-	if($item["heroic_wis"] != 0) $Stats .= " " . $item["heroic_wis"] ;
+	if(($item["heroic_wis"] ?? 0) != 0) $Stats .= " " . $item["heroic_wis"] ;
 	if($item[ "aint"] != 0)  $Stats        .= " INT: "            . $item ["aint"];
-	if($item["heroic_int"] != 0) $Stats .= " " . $item["heroic_int"] ;
+	if(($item["heroic_int"] ?? 0) != 0) $Stats .= " " . $item["heroic_int"] ;
 	if($item[ "acha"] != 0)  $Stats        .= " CHA: "            . $item ["acha"];
-	if($item["heroic_cha"] != 0) $Stats .= " " . $item["heroic_cha"] ;
+	if(($item["heroic_cha"] ?? 0) != 0) $Stats .= " " . $item["heroic_cha"] ;
 	if($item[   "hp"] != 0)  $Stats .= " HP: "            .sign($item   ["hp"]);
 	if($item[ "mana"] != 0)  $Stats .= " MANA: "          .sign($item ["mana"]);
-	if($item["endur"] != 0)  $Stats .= " Endurance: "     .sign($item["endur"]);
+	if(($item["endur"] ?? 0) != 0)  $Stats .= " Endurance: "     .sign($item["endur"]);
 	//replace block END 2/25/2014
 	if($Stats != "") { $Output .= $tab.$Stats."<br>\n"; }
 
@@ -296,34 +294,34 @@ function GetItem($item) {
 	if($item[   "mr"] != 0)  $Stats .= " SV MAGIC: "  .sign($item   ["mr"]);
 	if($item[   "pr"] != 0)  $Stats .= " SV POISON: " .sign($item   ["pr"]);*/
 	if($item[   "fr"] != 0)  $Stats .= " Fire: "           . $item["fr"] ;
-	if($item["heroic_fr"] != 0) $Stats .= " " . $item["heroic_fr"] ;
+	if(($item["heroic_fr"] ?? 0) != 0) $Stats .= " " . $item["heroic_fr"] ;
 	if($item[   "dr"] != 0)  $Stats .= " Disease: "        . $item["dr"] ;
-	if($item["heroic_dr"] != 0) $Stats .= " " . $item["heroic_dr"] ;
+	if(($item["heroic_dr"] ?? 0) != 0) $Stats .= " " . $item["heroic_dr"] ;
 	if($item[   "cr"] != 0)  $Stats .= " Cold: "           . $item["cr"] ;
-	if($item["heroic_cr"] != 0) $Stats .= " " . $item["heroic_cr"] ;
+	if(($item["heroic_cr"] ?? 0) != 0) $Stats .= " " . $item["heroic_cr"] ;
 	if($item[   "mr"] != 0)  $Stats .= " Magic: "          . $item["mr"] ;
-	if($item["heroic_mr"] != 0) $Stats .= " " . $item["heroic_mr"];
+	if(($item["heroic_mr"] ?? 0) != 0) $Stats .= " " . $item["heroic_mr"];
 	if($item[   "pr"] != 0)  $Stats .= " Poison: "         . $item["pr"];
-	if($item["heroic_pr"] != 0) $Stats .= " " . $item["heroic_pr"];
+	if(($item["heroic_pr"] ?? 0) != 0) $Stats .= " " . $item["heroic_pr"];
 	//replaced block END 2/25/2014
 	if($Stats != "") { $Output .= $tab.$Stats."<br>\n"; }
 
 	// bonuses
-	if ($item["haste"]>0) {$Output .= $tab."Haste: ".$item["haste"]."%<br>\n";   }
-	if ($item["avoidance"]>0) { $Output .= $tab."Avoidance: ".sign($item["avoidance"])."<br>\n";   }
-	if ($item["attack"]>0) { $Output .= $tab."Attack: ".sign($item["attack"])."<br>\n";   }
-	if ($item["extradmgamt"]>0) { $Output .= $tab.strtolower_ucfirst($dbskills[$item["extradmgskill"]])." DMG: ".sign($item["extradmgamt"])."<br>\n";   }
-	if ($item["damageshield"]>0) { $Output .= $tab."Damage Shield: ".sign($item["damageshield"])."<br>\n";   }
-	if ($item["dotshielding"]>0) { $Output .= $tab."Dot Shielding: ".sign($item["dotshielding"])."%<br>\n";   }
-	if ($item["manaregen"]>0) { $Output .= $tab."Mana Regeneration: ".sign($item["manaregen"])."<br>\n";   }
-	if ($item["shielding"]>0) { $Output .= $tab."Shielding: ".sign($item["shielding"])."%<br>\n";   }
-	if ($item["hpregen"]>0) { $Output .= $tab."Regeneration: ".sign($item["hpregen"])."<br>\n";   }
-	if ($item["combateffects"]>0) { $Output .= $tab."Combat Effects: ".sign($item["combateffects"])."<br>\n";   }
-	if ($item["accuracy"]>0) { $Output .= $tab."Accuracy: ".sign($item["accuracy"])."<br>\n";   }
-	if ($item["combatskill"]>0) { $Output .= $tab.strtolower_ucfirst($dbskills[$item["combatskill"]])." DMG: ".sign($item["combatskilldmg"])."<br>\n";   }
-	if ($item["spellshield"]>0) { $Output .= $tab."Spell Shielding: ".sign($item["spellshield"])."%<br>\n";   }
-	if ($item["strikethrough"]>0) { $Output .= $tab."Strikethrough: ".sign($item["strikethrough"])."%<br>\n";   }
-	if ($item["stunresist"]>0) { $Output .= $tab."Stun Resist: ".sign($item["stunresist"])."%<br>\n";   }
+	if (($item["haste"] ?? 0)>0) {$Output .= $tab."Haste: ".$item["haste"]."%<br>\n";   }
+	if (($item["avoidance"] ?? 0)>0) { $Output .= $tab."Avoidance: ".sign($item["avoidance"])."<br>\n";   }
+	if (($item["attack"] ?? 0)>0) { $Output .= $tab."Attack: ".sign($item["attack"])."<br>\n";   }
+	if (($item["extradmgamt"] ?? 0)>0) { $Output .= $tab.strtolower_ucfirst($dbskills[$item["extradmgskill"]])." DMG: ".sign($item["extradmgamt"])."<br>\n";   }
+	if (($item["damageshield"] ?? 0)>0) { $Output .= $tab."Damage Shield: ".sign($item["damageshield"])."<br>\n";   }
+	if (($item["dotshielding"] ?? 0)>0) { $Output .= $tab."Dot Shielding: ".sign($item["dotshielding"])."%<br>\n";   }
+	if (($item["manaregen"] ?? 0)>0) { $Output .= $tab."Mana Regeneration: ".sign($item["manaregen"])."<br>\n";   }
+	if (($item["shielding"] ?? 0)>0) { $Output .= $tab."Shielding: ".sign($item["shielding"])."%<br>\n";   }
+	if (($item["hpregen"] ?? 0)>0) { $Output .= $tab."Regeneration: ".sign($item["hpregen"])."<br>\n";   }
+	if (($item["combateffects"] ?? 0)>0) { $Output .= $tab."Combat Effects: ".sign($item["combateffects"])."<br>\n";   }
+	if (($item["accuracy"] ?? 0)>0) { $Output .= $tab."Accuracy: ".sign($item["accuracy"])."<br>\n";   }
+	if (($item["combatskill"] ?? 0)>0) { $Output .= $tab.strtolower_ucfirst($dbskills[$item["combatskill"]])." DMG: ".sign($item["combatskilldmg"])."<br>\n";   }
+	if (($item["spellshield"] ?? 0)>0) { $Output .= $tab."Spell Shielding: ".sign($item["spellshield"])."%<br>\n";   }
+	if (($item["strikethrough"] ?? 0)>0) { $Output .= $tab."Strikethrough: ".sign($item["strikethrough"])."%<br>\n";   }
+	if (($item["stunresist"] ?? 0)>0) { $Output .= $tab."Stun Resist: ".sign($item["stunresist"])."%<br>\n";   }
 
 	// bard item ?
 	if ($item["bardtype"]>0) {
@@ -397,7 +395,7 @@ function GetItem($item) {
 
 	// Augmentations
 	for( $i = 1; $i <= 5; $i ++) {
-		if($item["augslot".$i."type"] > 0) { $Output .= $tab."Slot ".$i.": Type ".$item["augslot".$i."type"]."<br>\n"; }
+		if(($item["augslot".$i."type"] ?? 0) > 0) { $Output .= $tab."Slot ".$i.": Type ".$item["augslot".$i."type"]."<br>\n"; }
 	}
 
 	// scroll

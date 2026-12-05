@@ -54,41 +54,44 @@ $path = array(
 );
 
 //convert passed hex color to RGB
-function HexToRGB($hex) {		
-	$hex = ereg_replace("#", "", $hex);		
-	$color = array(); 		
-	if(strlen($hex) == 3) {			
-	  $color['r'] = hexdec(substr($hex, 0, 1) . $r);			
-	  $color['g'] = hexdec(substr($hex, 1, 1) . $g);			
-	  $color['b'] = hexdec(substr($hex, 2, 1) . $b);		
-	}		
-	else if(strlen($hex) == 6) {			
-	  $color['r'] = hexdec(substr($hex, 0, 2));			
-	  $color['g'] = hexdec(substr($hex, 2, 2));			
-	  $color['b'] = hexdec(substr($hex, 4, 2));		
-	} 		
-	return $color;	
+function HexToRGB($hex) {
+    $hex = ltrim($hex, '#');
+    if (strlen($hex) == 3) {
+        $hex = $hex[0].$hex[0].$hex[1].$hex[1].$hex[2].$hex[2];
+    }
+    if (strlen($hex) != 6 || !ctype_xdigit($hex)) {
+        $hex = 'ffffff';
+    }
+    return array('r' => hexdec(substr($hex, 0, 2)),
+                 'g' => hexdec(substr($hex, 2, 2)),
+                 'b' => hexdec(substr($hex, 4, 2)));
+}
+
+function signatureAsset($pattern, $name) {
+    if (!$name || !is_string($name) || basename($name) !== $name) return false;
+    $file = sprintf($pattern, $name);
+    return is_file($file) ? $file : false;
 }
 
 //get our starting values from _GET or presets
 // several parameters are '-' delimited since mod_rewrite can only handle 9 parameters
 $defaultcolor   = array( 'r'=>255, 'g'=>255, 'b'=>255 );
-$getone = explode("-", $_GET['one']);
-$gettwo = explode("-", $_GET['two']);
-$getstat = explode("-", $_GET['stat']);
-$getbackground = explode("-", $_GET['background']);
+$getone = array_pad(explode("-", $_GET['one'] ?? ''), 4, '');
+$gettwo = array_pad(explode("-", $_GET['two'] ?? ''), 4, '');
+$getstat = array_pad(explode("-", $_GET['stat'] ?? ''), 7, '');
+$getbackground = array_pad(explode("-", $_GET['background'] ?? ''), 3, '');
 
-$fontone	= ($getone[0]) ? sprintf($path['FONT'], $getone[0]) : sprintf($path['FONT'], "roman") ;
-$sizeone	= ($getone[1]) ? $getone[1] : 20;
+$fontone = signatureAsset($path['FONT'], $getone[0]) ?: sprintf($path['FONT'], SERVER_HAS_FREETYPE ? 'roman' : 'romanhead');
+$sizeone = filter_var($getone[1], FILTER_VALIDATE_INT, ['options' => ['min_range' => 5, 'max_range' => 40]]) ?: 20;
 $colorone	= ($getone[2]) ? HexToRGB($getone[2]) : $defaultcolor;
 $shadowone	= ($getone[3]) ? 1 : 0;
 
-$fonttwo	= ($gettwo[0]) ? sprintf($path['FONT'], $gettwo[0]) : sprintf($path['FONT'], "roman") ;
-$sizetwo	= ($gettwo[1]) ? $gettwo[1] : 10;
+$fonttwo = signatureAsset($path['FONT'], $gettwo[0]) ?: sprintf($path['FONT'], SERVER_HAS_FREETYPE ? 'roman' : 'arialsub');
+$sizetwo = filter_var($gettwo[1], FILTER_VALIDATE_INT, ['options' => ['min_range' => 5, 'max_range' => 40]]) ?: 10;
 $colortwo	= ($gettwo[2]) ? HexToRGB($gettwo[2]) : $defaultcolor;
 $shadowtwo	= ($gettwo[3]) ? 1 : 0;
 
-$epicbg		= ($_GET['epic']) ? sprintf($path['EPICBORDER'], $_GET['epic']) : false ;
+$epicbg		= signatureAsset($path['EPICBORDER'], $_GET['epic'] ?? '');
 
 $statdisplay 	= array();
 $statdisplay[0] = ($getstat[2]) ? $getstat[2] : false ;
@@ -97,13 +100,13 @@ $statdisplay[2] = ($getstat[4]) ? $getstat[4] : false ;
 $statdisplay[3] = ($getstat[5]) ? $getstat[5] : false ;
 $statdisplay[4] = ($getstat[6]) ? $getstat[6] : false ;
 $statcolor	= ($getstat[1]) ? HexToRGB($getstat[1]) : $defaultcolor;
-$statbg		= ($getstat[0]) ? sprintf($path['STATBORDER'], $getstat[0]) : false ;
+$statbg		= signatureAsset($path['STATBORDER'], $getstat[0]);
 
-$background 	= ($getbackground[1]) ? sprintf($path['BACKGROUND'], $getbackground[1]) : false;
+$background 	= signatureAsset($path['BACKGROUND'], $getbackground[1]);
 $bgcolor	= ($getbackground[0]) ? HexToRGB($getbackground[0]) : $defaultcolor;
-$screen 	= ($getbackground[2]) ? sprintf($path['SCREEN'], $getbackground[2]) : false;
+$screen 	= signatureAsset($path['SCREEN'], $getbackground[2]);
 
-$border 	= ($_GET['border']) ? sprintf($path['BORDER'], $_GET['border']) : false;
+$border 	= signatureAsset($path['BORDER'], $_GET['border'] ?? '');
 
 //starting points of text
 $line_start_x = 15;
@@ -139,14 +142,15 @@ function png_message_die($error, $message) {
 	header("Content-Type: image/png"); 
 	imagepng($error_image); 
 	ImageDestroy($error_image);
+	exit;
 }
 
 //if character name isnt provided post error message and exit
-if(!$_GET['char']) png_message_die($language['MESSAGE_ERROR'],$language['MESSAGE_NO_CHAR']);
+if(empty($_GET['char'])) png_message_die($language['MESSAGE_ERROR'],$language['MESSAGE_NO_CHAR']);
 else $charName = $_GET['char'];
 
 //character initializations - rewritten 9/28/2014
-$char = new profile($charName); //the profile class will sanitize the character name
+$char = new profile($charName, 'png_message_die'); //the profile class will sanitize the character name
 $charID = $char->char_id(); 
 $mypermission = GetPermissions($char->GetValue('gm'), $char->GetValue('anon'), $char->char_id());
 
@@ -200,24 +204,14 @@ if(numRows($results) != 0)
 //place where all the items stats are added up
 $itemstats = new stats();
 
-// pull characters inventory slotid is loaded as
-// "myslot" since items table also has a slotid field.
-$query = "SELECT items.*, character_inventory.augslot1, character_inventory.augslot2, character_inventory.augslot3, character_inventory.augslot4, character_inventory.augslot5, character_inventory.slotid AS myslot from items, character_inventory where character_inventory.id = '$charID' AND  items.id = character_inventory.itemid";
-if (defined('DB_PERFORMANCE')) dbp_query_stat('query', $query); //added 9/28/2014
+// Only equipped items contribute to the character's signature stats.
+$query = "SELECT items.* FROM character_inventory
+          JOIN items ON items.id = character_inventory.itemid
+          WHERE character_inventory.id = '$charID'
+          AND (character_inventory.slotid BETWEEN 0 AND 21 OR character_inventory.slotid = 9999)";
+if (defined('DB_PERFORMANCE')) dbp_query_stat('query', $query);
 $results = $game_db->query($query);
-foreach($results AS $row) {
-  $tempitem = new item($row);
-  for ($i = 1; $i <= 5; $i++) {
-    if ($row["augslot".$i]) {
-      $query = "SELECT * from items where id = ".$row["augslot".$i]." LIMIT 1";
-      if (defined('DB_PERFORMANCE')) dbp_query_stat('query', $query); //added 9/28/2014
-      $augresults = $game_db->query($query);
-      $augrow = fetchRows($augresults);
-      $itemstats->additem($augrow);
-    }
-  }
-
-  if ($tempitem->type() == EQUIPMENT)
+foreach ($results as $row) {
     $itemstats->additem($row);
 }
 
@@ -232,7 +226,7 @@ if ($epicbg) {
              LIMIT 0, 1;";
    if (defined('DB_PERFORMANCE')) dbp_query_stat('query', $query); //added 9/28/2014
     $results = $game_db->query($query);
-    if ($row = fetchRows($results)) $epicicon = sprintf($path['EPIC'], $row[0]['icon']);
+    if ($row = fetchRows($results)) $epicicon = signatureAsset($path['EPIC'], (string)$row[0]['icon']);
 }
 
 $chardata = array(
@@ -264,11 +258,11 @@ $stats = array(
   'INT' => ($baseINT+$itemstats->INT()),
   'WIS' => ($baseWIS+$itemstats->WIS()),
   'CHA' => ($baseCHA+$itemstats->CHA()),
-  'PR' => (PRbyRace($race)+$PRbyClass[$class]+$itemstats->PR()),
-  'FR' => (FRbyRace($race)+$FRbyClass[$class]+$itemstats->FR()),
-  'MR' => (MRbyRace($race)+$MRbyClass[$class]+$itemstats->MR()),
-  'DR' => (DRbyRace($race)+$DRbyClass[$class]+$itemstats->DR()),
-  'CR' => (CRbyRace($race)+$CRbyClass[$class]+$itemstats->CR()),
+  'PR' => (PRbyRace($race)+PRbyClass($class)+$itemstats->PR()),
+  'FR' => (FRbyRace($race)+FRbyClass($class)+$itemstats->FR()),
+  'MR' => (MRbyRace($race)+MRbyClass($class)+$itemstats->MR()),
+  'DR' => (DRbyRace($race)+DRbyClass($class)+$itemstats->DR()),
+  'CR' => (CRbyRace($race)+CRbyClass($class)+$itemstats->CR()),
   'WT' => round($itemstats->WT()/10)
 );
 
@@ -376,5 +370,3 @@ if ($border) {
 header("Content-Type: image/png"); 
 imagepng($image); 
 ImageDestroy($image);
-
-?> 

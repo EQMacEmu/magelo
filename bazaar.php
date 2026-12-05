@@ -31,16 +31,16 @@ include_once("include/itemclass.php");
 global $game_db;
 				
 //load variables from the GET				
-$start 		= (($_GET['start'])		? $_GET['start'] 	: "0");
-$orderby 	= (($_GET['orderby'])		? $_GET['orderby'] 	: "Name");
-$class 		= (($_GET['class']!="")		? $_GET['class'] 	: "-1");																											
-$race 		= (($_GET['race']!="")		? $_GET['race'] 	: "-1");
-$slot 		= (($_GET['slot']!="")		? $_GET['slot'] 	: "-1");
-$type		= (($_GET['type']!="")		? $_GET['type'] 	: "-1");
-$pricemin	= $_GET['pricemin'];
-$pricemax	= $_GET['pricemax'];
-$item 		= $_GET['item'];
-$direction	= (($_GET['direction']=="DESC")	? "DESC" 		: "ASC");
+$start = ($_GET['start'] ?? '') ?: '0';
+$orderby = ($_GET['orderby'] ?? '') ?: 'Name';
+$class = ($_GET['class'] ?? '') !== '' ? $_GET['class'] : '-1';
+$race = ($_GET['race'] ?? '') !== '' ? $_GET['race'] : '-1';
+$slot = ($_GET['slot'] ?? '') !== '' ? $_GET['slot'] : '-1';
+$type = ($_GET['type'] ?? '') !== '' ? $_GET['type'] : '-1';
+$pricemin = $_GET['pricemin'] ?? '';
+$pricemax = $_GET['pricemax'] ?? '';
+$item = $_GET['item'] ?? '';
+$direction = ($_GET['direction'] ?? '') === 'DESC' ? 'DESC' : 'ASC';
 
 $perpage=25;
 
@@ -199,7 +199,6 @@ foreach ($language['BAZAAR_ARRAY_SEARCH_SLOT'] as $key => $value ) {
 
 $template->pparse('bazaar');
 
-$template->destroy;
 
 //added to monitor database performance 9/28/2014
 if (defined('DB_PERFORMANCE')) print dbp_dump_buffer('query');

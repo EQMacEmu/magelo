@@ -35,5 +35,4 @@ $template->assign_vars(array(
 
 $template->pparse('footer');
 
-$template->destroy;
 ?>
