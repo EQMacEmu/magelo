@@ -105,6 +105,7 @@ $language['SEARCH_RESULTS'] = "Results";
 $language['SEARCH_LEVEL'] = "Level"; 
 $language['SEARCH_CLASS'] = "Class"; 
 $language['SEARCH_NAME'] = "Name"; 
+$language['SEARCH_GOTO_PAGE'] = "Go to page";
 $language['SEARCH_PREVIOUS'] = "Prev"; 
 $language['SEARCH_NEXT'] = "Next"; 
 

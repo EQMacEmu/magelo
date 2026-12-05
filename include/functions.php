@@ -236,8 +236,7 @@ function generate_pagination($base_url, $num_items, $per_page, $start_item, $add
 			$page_string .= '&nbsp;&nbsp;<a href="' . ($base_url . "&amp;start=" . ( $on_page * $per_page ) ) . $tlp_string .'">' . $language['SEARCH_NEXT'] . '</a>';
 		}
 	}
-	$page_string = $lang['Goto_page'] . ' ' . $page_string;
-	return $page_string;
+	return $language['SEARCH_GOTO_PAGE'] . ' ' . $page_string;
 }
 
 function IsAlphaSpace($str) {
