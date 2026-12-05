@@ -142,8 +142,7 @@ function getflagbit($bit, $flagname) {
 }
 
 function timeitem($item) {
-    global $quintessence_items;
-    global $quest_globals;
+    global $quintessence_items, $quintessence_item_id, $quest_globals;
     if (array_key_exists($item, $quintessence_items) ||
         array_key_exists($quintessence_item_id, $quintessence_items) ||
 	array_key_exists("time", $quest_globals)) {
