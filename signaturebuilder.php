@@ -22,6 +22,7 @@ include_once("include/config.php");
 include_once("include/language.php");
 include_once("include/functions.php");
 include_once("include/global.php");
+include_once("include/signature_stats.php");
 
 
 if (!SERVER_HAS_GD) {
@@ -118,15 +119,11 @@ while (false != ($file = readdir($filehandle))) {
 closedir($filehandle);
 
 //populate available stats
-$stats = array(
-  'REGEN', 'FT', 'DS', 'HASTE', 'HP', 'MANA', 'ENDR', 'AC', 'ATK', 'STR', 'STA', 'DEX',
-  'AGI', 'INT', 'WIS', 'CHA', 'PR', 'FR', 'MR', 'DR', 'CR', 'WT'
-);
 $template->assign_block_vars("stats", array( 
   'TEXT' => $language['SIGNATURE_OPTION_STAT_IND'],
   'VALUE' => 0)
 );
-foreach ($stats as $value) {
+foreach (array_keys(SIGNATURE_STAT_COLUMNS) as $value) {
     $template->assign_block_vars("stats", array( 
       'TEXT' => $value,
       'VALUE' => $value)

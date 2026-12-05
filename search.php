@@ -36,43 +36,67 @@ $direction = ($_GET['direction'] ?? '') === 'DESC' ? 'DESC' : 'ASC';
 $name = $_GET['name'] ?? '';
 $guild = $_GET['guild'] ?? '';
 
-//build baselink
-$baselink="search.php?name=$name&guild=$guild";
-
-//security for injection attacks
-if (!IsAlphaSpace($name)) message_die($language['MESSAGE_ERROR'],$language['MESSAGE_NAME_ALPHA']);
-if (!IsAlphaSpace($guild)) message_die($language['MESSAGE_ERROR'],$language['MESSAGE_GUILD_ALPHA']);
-if (!IsAlphaSpace($orderby)) message_die($language['MESSAGE_ERROR'],$language['MESSAGE_ORDER_ALPHA']);
-if (!is_numeric($start)) message_die($language['MESSAGE_ERROR'],$language['MESSAGE_START_NUMERIC']);
-
-// update character table name 9/26/2014
-$select = "SELECT character_data.class, character_data.level, character_data.name, guilds.name AS guildname 
-           FROM character_data 
-           LEFT JOIN guild_members
-           ON character_data.id = guild_members.char_id 
-           LEFT JOIN guilds
-           ON guilds.id = guild_members.guild_id "; 
-
-$where = "";
-$divider = "WHERE ";
-if ($name) {
-  $where .= $divider."character_data.name LIKE '%".str_replace("_", "%", str_replace(" ","%",$name))."%'"; // update character table name 9/26/2014
-  $divider = "AND ";
+if (!is_string($name) || !IsAlphaSpace($name)) message_die($language['MESSAGE_ERROR'], $language['MESSAGE_NAME_ALPHA']);
+if (!is_string($guild) || !IsAlphaSpace($guild)) message_die($language['MESSAGE_ERROR'], $language['MESSAGE_GUILD_ALPHA']);
+if (!is_string($orderby) || !in_array(strtolower(trim($orderby)), ['name', 'guildname', 'level', 'class'], true)) {
+  message_die($language['MESSAGE_ERROR'], $language['MESSAGE_ORDER_ALPHA']);
 }
-if ($guild) {
-  $where .= $divider."guilds.name LIKE '%".str_replace("_", "%", str_replace(" ","%",$guild))."%'";
-    $divider = "AND ";
+if (!is_string($start) || !ctype_digit(trim($start))) message_die($language['MESSAGE_ERROR'], $language['MESSAGE_START_NUMERIC']);
+
+$baselink = "search.php?name=$name&guild=$guild";
+$sortColumn = strtolower(trim($orderby));
+$order = "$sortColumn $direction";
+if ($sortColumn !== 'name') {
+  // Keep characters with the same guild, level or class on stable pages.
+  $order .= ', name ASC';
 }
+$offset = (int) $start;
+$pageSize = (int) $numToDisplay;
+$guildJoins = "LEFT JOIN guild_members ON character_data.id = guild_members.char_id
+               LEFT JOIN guilds ON guilds.id = guild_members.guild_id";
+$conditions = [];
+if ($name !== '') {
+  $namePattern = str_replace(' ', '%', $game_db->real_escape_string($name));
+  $conditions[] = "character_data.name LIKE '%{$namePattern}%'";
+}
+if ($guild !== '') {
+  $guildPattern = str_replace(' ', '%', $game_db->real_escape_string($guild));
+  $conditions[] = "guilds.name LIKE '%{$guildPattern}%'";
+}
+$where = $conditions ? 'WHERE ' . implode(' AND ', $conditions) : '';
 
-$query = $select.$where;
-if (defined('DB_PERFORMANCE')) dbp_query_stat('query', $query); //added 9/28/2014
-$results = $game_db->query($query);
-$totalchars = numRows($results);
-if (!$totalchars) message_die($language['MESSAGE_ERROR'],$language['MESSAGE_NO_RESULTS']);
-
-$query = $select.$where."ORDER BY $orderby $direction LIMIT $start, $numToDisplay;";
-if (defined('DB_PERFORMANCE')) dbp_query_stat('query', $query); //added 9/28/2014
-$results = $game_db->query($query);
+// Guild membership is unique per character. Only guild-filtered counts need the joins.
+$countJoins = $guild !== '' ? $guildJoins : '';
+$query = <<<SQL
+SELECT totals.total, page.class, page.level, page.name, page.guildname
+FROM (SELECT COUNT(*) AS total FROM character_data $countJoins $where) AS totals
+LEFT JOIN (
+  SELECT character_data.class, character_data.level, character_data.name, guilds.name AS guildname
+  FROM character_data $guildJoins $where
+  ORDER BY $order LIMIT $offset, $pageSize
+) AS page ON TRUE
+ORDER BY $order
+SQL;
+if (defined('DB_PERFORMANCE')) $queryStart = microtime(true);
+try {
+  $result = $game_db->query($query);
+  if ($result === false) {
+    throw new RuntimeException('Could not read search results.', $game_db->errno);
+  }
+  $characters = $result->fetch_all(MYSQLI_ASSOC);
+  $result->free();
+} catch (RuntimeException $e) {
+  error_log('Magelo character search failed (database error ' . $e->getCode() . ').');
+  message_die('Database error', 'Unable to search for characters.');
+}
+// The LEFT JOIN returns the count even when the requested page has no characters.
+$totalchars = (int) $characters[0]['total'];
+if ($characters[0]['name'] === null) $characters = [];
+if (defined('DB_PERFORMANCE')) {
+  dbp_clear_buffer('query');
+  dbp_append_buffer('query', sprintf('Character search query and fetch: %.3f s', microtime(true) - $queryStart));
+}
+if (!$totalchars) message_die($language['MESSAGE_ERROR'], $language['MESSAGE_NO_RESULTS']);
 
 //drop page
 $d_title = " - ".$language['PAGE_TITLES_SEARCH'];
@@ -93,15 +117,13 @@ $template->assign_vars(array(
   'L_CLASS' => $language['SEARCH_CLASS'],)
 );
 
-if(numRows($results) > 0) {
-    foreach($results AS $row) {
-    $template->assign_block_vars("characters", array( 
-      'CLASS' => $dbclassnames[$row["class"]],	   
-      'LEVEL' => $row["level"],
-      'NAME' => $row["name"],
-      'GUILD_NAME' => (($row["guildname"]) ? "&lt;".$row["guildname"]."&gt;":"") )
-    );
-  }
+foreach ($characters as $row) {
+  $template->assign_block_vars("characters", array(
+    'CLASS' => $dbclassnames[$row["class"]],
+    'LEVEL' => $row["level"],
+    'NAME' => $row["name"],
+    'GUILD_NAME' => (($row["guildname"]) ? "&lt;".$row["guildname"]."&gt;":"")
+  ));
 }
 
 $template->pparse('body');

@@ -28,10 +28,7 @@ include_once("include/sql.php");
 include_once("include/global.php");
 include_once("include/language.php");
 include_once("include/functions.php");
-include_once("include/profile.php");
-include_once("include/itemclass.php");
-include_once("include/statsclass.php");
-include_once("include/calculatestats.php");
+include_once("include/signature_stats.php");
 
 global $game_db;
 
@@ -141,130 +138,70 @@ function png_message_die($error, $message) {
 	imagestring($error_image, 2, 10, 50, $message, $error_color);	
 	header("Content-Type: image/png"); 
 	imagepng($error_image); 
-	ImageDestroy($error_image);
 	exit;
 }
 
-//if character name isnt provided post error message and exit
-if(empty($_GET['char'])) png_message_die($language['MESSAGE_ERROR'],$language['MESSAGE_NO_CHAR']);
-else $charName = $_GET['char'];
-
-//character initializations - rewritten 9/28/2014
-$char = new profile($charName, 'png_message_die'); //the profile class will sanitize the character name
-$charID = $char->char_id(); 
-$mypermission = GetPermissions($char->GetValue('gm'), $char->GetValue('anon'));
-
-//block view if user level doesnt have permission
-if ($mypermission['signatures'] && !isAdmin()) png_message_die($language['MESSAGE_ERROR'],$language['MESSAGE_ITEM_NO_VIEW']);
-
-//load profile information for the character
-$name 		= $char->GetValue('name');
-$last_name 	= $char->GetValue('last_name');
-$title 		= $char->GetValue('title');
-$level 		= $char->GetValue('level');
-$deity 		= $char->GetValue('deity');
-$baseSTR 	= $char->GetValue('str'); //changed stats to lowercase 9/26/2014
-$baseSTA 	= $char->GetValue('sta');
-$baseAGI 	= $char->GetValue('agi');
-$baseDEX 	= $char->GetValue('dex');
-$baseWIS 	= $char->GetValue('wis');
-$baseINT 	= $char->GetValue('int');
-$baseCHA 	= $char->GetValue('cha');
-$defense 	= $char->GetValue('defense'); //TODO multi row table
-$offense 	= $char->GetValue('offense'); //TODO multi row table
-$race 		= $char->GetValue('race');
-$class 		= $char->GetValue('class');
-$pp 		= $char->GetValue('platinum');
-$gp 		= $char->GetValue('gold');
-$sp 		= $char->GetValue('silver');
-$cp 		= $char->GetValue('copper');
-$bpp 		= $char->GetValue('platinum_bank');
-$bgp 		= $char->GetValue('gold_bank');
-$bsp 		= $char->GetValue('silver_bank');
-$bcp 		= $char->GetValue('copper_bank'); 
-
-//load guild name
-$guild_name = '';
-$guild_rank = '';
-//rewritten because the guild id was removed from the profile 9/26/2014
-$query = "SELECT guilds.name, guild_members.rank 
-          FROM guilds
-          JOIN guild_members
-          ON guilds.id = guild_members.guild_id
-          WHERE guild_members.char_id = $charID LIMIT 1";
-if (defined('DB_PERFORMANCE')) dbp_query_stat('query', $query); //added 9/28/2014
-$results = $game_db->query($query);
-if(numRows($results) != 0)
-{
-   $row = fetchRows($results);
-   $guild_name = $row[0]['name'];
-   $guild_rank = $guildranks[$row[0]['rank']];
+if (empty($_GET['char'])) {
+    png_message_die($language['MESSAGE_ERROR'], $language['MESSAGE_NO_CHAR']);
+}
+if (!is_string($_GET['char']) || !IsAlphaSpace($_GET['char'])) {
+    png_message_die($language['MESSAGE_ERROR'], $language['MESSAGE_NAME_ALPHA']);
 }
 
-//place where all the items stats are added up
-$itemstats = new stats();
-
-// Only equipped items contribute to the character's signature stats.
-$query = "SELECT items.* FROM character_inventory
-          JOIN items ON items.id = character_inventory.itemid
-          WHERE character_inventory.id = '$charID'
-          AND (character_inventory.slotid BETWEEN 0 AND 21 OR character_inventory.slotid = 9999)";
-if (defined('DB_PERFORMANCE')) dbp_query_stat('query', $query);
-$results = $game_db->query($query);
-foreach ($results as $row) {
-    $itemstats->additem($row);
+$requestedStats = [];
+if ($statbg) {
+    foreach ($statdisplay as $label) {
+        if (isset(SIGNATURE_STAT_COLUMNS[$label])) {
+            $requestedStats[$label] = SIGNATURE_STAT_COLUMNS[$label];
+        }
+    }
 }
 
-$epicicon = '';
+// Only identifiers from the fixed signature map enter SQL.
+$extraFields = '';
+foreach ($requestedStats as $label => $column) {
+    $extraFields .= ", s.`$column` AS `$label`";
+}
+$statsJoin = $requestedStats ? 'LEFT JOIN character_magelo_stats AS s ON s.id = c.id' : '';
 if ($epicbg) {
-   $query = "SELECT items.icon, items.id FROM items 
-             JOIN titles ON items.id = titles.item_id
-             JOIN character_inventory ON items.id = character_inventory.itemid
-             WHERE character_inventory.id = $charID
-               AND titles.class = $class
-             ORDER BY items.id DESC
-             LIMIT 0, 1;";
-   if (defined('DB_PERFORMANCE')) dbp_query_stat('query', $query); //added 9/28/2014
-    $results = $game_db->query($query);
-    if ($row = fetchRows($results)) $epicicon = signatureAsset($path['EPIC'], (string)$row[0]['icon']);
+    $extraFields .= ", (SELECT i.icon
+                        FROM character_inventory AS inv
+                        JOIN items AS i ON i.id = inv.itemid
+                        JOIN titles AS t ON t.item_id = i.id
+                        WHERE inv.id = c.id AND t.class = c.class
+                        ORDER BY i.id DESC LIMIT 1) AS epic_icon";
 }
-
-$chardata = array(
-  'FIRST_NAME' => $name,
-  'LAST_NAME' => $last_name,
-  'TITLE' => $title,
-  'GUILD_NAME' => $guild_name,
-  'GUILD_RANK' => $guild_rank,
-  'LEVEL' => $level,
-  'CLASS' => $dbclassnames[$class],
-  'RACE' => $dbracenames[$race],
-  'DEITY' => $dbdeities[$deity],
-);
-
-$stats = array(
-  'REGEN' => $itemstats->regen(),
-  'FT' => $itemstats->FT(),
-  'DS' => $itemstats->DS(),
-  'HASTE' => $itemstats->haste()."%",
-  'HP' => GetMaxHP($level,$class,($baseSTA+$itemstats->STA()),$itemstats->hp()),
-  'MANA' => GetMaxMana($level,$class,($baseINT+$itemstats->INT()),($baseWIS+$itemstats->WIS()),+$itemstats->mana()),
-  'ENDR' => GetMaxEndurance(($baseSTR+$itemstats->STR()),($baseSTA+$itemstats->STA()),($baseDEX+$itemstats->DEX()),($baseAGI+$itemstats->AGI()),$level,$itemstats->endurance()),
-  'AC' => GetMaxAC(($baseAGI+$itemstats->AGI()), $level, $defense, $class, $itemstats->AC(), $race),
-  'ATK' => GetMaxAtk($itemstats->attack(), ($baseSTR+$itemstats->STR()), $offense),
-  'STR' => ($baseSTR+$itemstats->STR()),
-  'STA' => ($baseSTA+$itemstats->STA()),
-  'DEX' => ($baseDEX+$itemstats->DEX()),
-  'AGI' => ($baseAGI+$itemstats->AGI()),
-  'INT' => ($baseINT+$itemstats->INT()),
-  'WIS' => ($baseWIS+$itemstats->WIS()),
-  'CHA' => ($baseCHA+$itemstats->CHA()),
-  'PR' => (PRbyRace($race)+PRbyClass($class)+$itemstats->PR()),
-  'FR' => (FRbyRace($race)+FRbyClass($class)+$itemstats->FR()),
-  'MR' => (MRbyRace($race)+MRbyClass($class)+$itemstats->MR()),
-  'DR' => (DRbyRace($race)+DRbyClass($class)+$itemstats->DR()),
-  'CR' => (CRbyRace($race)+CRbyClass($class)+$itemstats->CR()),
-  'WT' => round($itemstats->WT()/10)
-);
+$escapedName = $game_db->real_escape_string($_GET['char']);
+$query = <<<SQL
+SELECT c.name, c.last_name, c.level, c.race, c.class, c.gm, c.anon,
+       g.name AS guild_name, gm.rank AS guild_rank$extraFields
+FROM character_data AS c
+LEFT JOIN guild_members AS gm ON gm.char_id = c.id
+LEFT JOIN guilds AS g ON g.id = gm.guild_id
+$statsJoin
+WHERE c.name = '{$escapedName}'
+SQL;
+try {
+    $result = $game_db->query($query);
+    if ($result === false) {
+        throw new RuntimeException('Signature query failed.', $game_db->errno);
+    }
+    $character = $result->fetch_assoc();
+    $result->free();
+} catch (RuntimeException $e) {
+    error_log('Magelo signature query failed (database error ' . $e->getCode() . ').');
+    png_message_die('Database error', 'Unable to read character data.');
+}
+if ($character === null) {
+    png_message_die($language['MESSAGE_ERROR'], $language['MESSAGE_NO_FIND']);
+}
+$mypermission = GetPermissions($character['gm'], $character['anon']);
+if ($mypermission['signatures'] && !isAdmin()) {
+    png_message_die($language['MESSAGE_ERROR'], $language['MESSAGE_ITEM_NO_VIEW']);
+}
+$epicicon = $epicbg && isset($character['epic_icon'])
+    ? signatureAsset($path['EPIC'], (string) $character['epic_icon'])
+    : false;
 
 /**************************************************
 **  DO NOT USE png_message_die past this point   **
@@ -281,25 +218,23 @@ imagefilledrectangle($image, 0, 0, $signaturewidth - 1, $signatureheight - 1, $b
 if ($background) {
 	$tempimage = imagecreatefrompng($background);
 	imagecopy($image, $tempimage, 0, 0, 0, 0, $signaturewidth, $signatureheight);
-	imagedestroy($tempimage);
 }
 
 //aply alpha screen to bg
 if ($screen) {
 	$tempimage = imagecreatefrompng($screen);
 	imagecopy($image, $tempimage, 0, 0, 0, 0, $signaturewidth, $signatureheight);
-	imagedestroy($tempimage);
 }
 
 //drop epic on if an icon was set earlier
 if($epicbg && $epicicon) {
 	$tempimage = imagecreatefrompng($epicbg);
 	imagecopy($image, $tempimage, $epic_x, $epic_y, 0, 0, $epic_width_height, $epic_width_height);
-	imagedestroy($tempimage);
+
 	//$tempimage = imagecreatefromgif($epicicon);                   //removed 2/24/2014
 	$tempimage = imagecreatefrompng($epicicon);                     //added 2/24/2014
 	imagecopy($image, $tempimage, $epic_x + $epic_icon_offset, $epic_y + $epic_icon_offset, 0, 0, $epic_icon_width_height , $epic_icon_width_height );
-	imagedestroy($tempimage);
+
 }
 
 // for drawing the 3 lines of text
@@ -328,45 +263,41 @@ function drawtext( $image, $text, $size, $font, $color, $offsetx, $offsety, $sha
 }
 
 //draw line one
-$ttftext = $chardata['FIRST_NAME']." ".$chardata['LAST_NAME'];
+$ttftext = $character['name']." ".$character['last_name'];
 $ttfreturn = drawtext( $image, $ttftext, $sizeone, $fontone, $colorone, $line_start_x, $line_start_y, $shadowone);
 $line_start_y += $ttfreturn['HEIGHT'];
 
 //draw line two
-$ttftext = $chardata['LEVEL']." ".$chardata['RACE']." ".$chardata['CLASS'];
+$ttftext = $character['level']." ".$dbracenames[$character['race']]." ".$dbclassnames[$character['class']];
 $ttfreturn = drawtext( $image, $ttftext, $sizetwo, $fonttwo, $colortwo, $line_start_x, $line_start_y, $shadowtwo);
 $line_start_y += $ttfreturn['HEIGHT'];
 
 //draw line three
-if ($chardata['GUILD_NAME']) {
-	$ttftext = $chardata['GUILD_RANK']." of ".$chardata['GUILD_NAME'];
+if ($character['guild_name']) {
+	$ttftext = $guildranks[$character['guild_rank']]." of ".$character['guild_name'];
 	$ttfreturn = drawtext( $image, $ttftext, $sizetwo, $fonttwo, $colortwo, $line_start_x, $line_start_y, $shadowtwo);
 	$line_start_y += $ttfreturn['HEIGHT'];
 }
 
-// draw stats and boxes
-if ($statbg) {
-  $i = 0;
-  $statcolor = imagecolorallocate($image, $statcolor['r'], $statcolor['g'], $statcolor['b']);
-  foreach ($statdisplay as $key => $value) {
-	if ($value > "")
-	if (array_key_exists($value, $stats)) {
-	  $stattext = $value." ".$stats[$value];
-	  $tempimage = imagecreatefrompng($statbg);
-	  imagecopy($image, $tempimage, $stat_start_x + $stat_step_x * $i , $stat_start_y, 0, 0, $stat_width, $stat_height);
-	  imagestring($image, 2, $stat_text_x + $stat_start_x + $stat_step_x * $i , $stat_text_y + $stat_start_y, $stattext, $statcolor);
-	  imagedestroy($tempimage);
-	}
-	$i++;
-  }
+// Keep the requested positions. A missing snapshot value leaves its box empty.
+if ($requestedStats) {
+    $statImage = null;
+    $statcolor = imagecolorallocate($image, $statcolor['r'], $statcolor['g'], $statcolor['b']);
+    foreach ($statdisplay as $i => $value) {
+        if (!isset($requestedStats[$value], $character[$value])) {
+            continue;
+        }
+        $statImage ??= imagecreatefrompng($statbg);
+        $stattext = $value . ' ' . $character[$value] . ($value === 'HASTE' ? '%' : '');
+        imagecopy($image, $statImage, $stat_start_x + $stat_step_x * $i, $stat_start_y, 0, 0, $stat_width, $stat_height);
+        imagestring($image, 2, $stat_text_x + $stat_start_x + $stat_step_x * $i, $stat_text_y + $stat_start_y, $stattext, $statcolor);
+    }
 }
 
 if ($border) {
 	$tempimage = imagecreatefrompng($border);
 	imagecopy($image, $tempimage, 0, 0, 0, 0, $signaturewidth, $signatureheight);
-	imagedestroy($tempimage);
 }
 
 header("Content-Type: image/png"); 
-imagepng($image); 
-ImageDestroy($image);
+imagepng($image);

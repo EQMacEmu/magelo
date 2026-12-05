@@ -30,87 +30,91 @@ include_once("include/functions.php");
 
 global $game_db;
 
-$start = ($_GET['start'] ?? '') ?: '0';
-$orderby = ($_GET['orderby'] ?? '') ?: 'name';
-$direction = ($_GET['direction'] ?? '') === 'DESC' ? 'DESC' : 'ASC';
-$name = $_GET['name'] ?? '';
-$guild = $_GET['guild'] ?? '';
+$start = $_GET['start'] ?? '0';
+if (!is_string($start) || !ctype_digit($start)) {
+  message_die($language['MESSAGE_ERROR'], $language['MESSAGE_START_NUMERIC']);
+}
+$start = (int) $start;
+$pageEnd = $start + $numToDisplay;
 
-//build baselink
-$baselink="legends.php?name=$name&guild=$guild";
+// Return the first row as well so a past-end offset still has the leaderboard count.
+$query = <<<SQL
+SELECT ranked.*, g.name AS guildname
+FROM (
+    SELECT c.id, c.name, c.level, c.class,
+           MAX(CASE WHEN s.skill_id = 60 THEN s.value ELSE 0 END) AS baking,
+           MAX(CASE WHEN s.skill_id = 61 THEN s.value ELSE 0 END) AS tailoring,
+           MAX(CASE WHEN s.skill_id = 63 THEN s.value ELSE 0 END) AS blacksmithing,
+           MAX(CASE WHEN s.skill_id = 64 THEN s.value ELSE 0 END) AS fletching,
+           MAX(CASE WHEN s.skill_id = 65 THEN s.value ELSE 0 END) AS brewing,
+           MAX(CASE WHEN s.skill_id = 68 THEN s.value ELSE 0 END) AS jewelry_making,
+           MAX(CASE WHEN s.skill_id = 69 THEN s.value ELSE 0 END) AS pottery,
+           SUM(s.value) AS total,
+           ROW_NUMBER() OVER (ORDER BY SUM(s.value) DESC, c.name, c.id) AS position,
+           COUNT(*) OVER () AS total_chars
+    FROM character_data AS c
+    JOIN character_skills AS s ON s.id = c.id
+    WHERE c.gm = 0 AND c.anon = 0 AND c.level > 50
+      AND s.skill_id IN (60, 61, 63, 64, 65, 68, 69)
+      AND NOT EXISTS (
+          SELECT 1 FROM account AS a WHERE a.id = c.account_id AND a.status > 0
+      )
+    GROUP BY c.id, c.name, c.level, c.class
+    HAVING SUM(s.value) >= 1700
+) AS ranked
+LEFT JOIN guild_members AS gm ON gm.char_id = ranked.id
+LEFT JOIN guilds AS g ON g.id = gm.guild_id
+WHERE ranked.position = 1 OR (ranked.position > $start AND ranked.position <= $pageEnd)
+ORDER BY ranked.position
+SQL;
 
-//security for injection attacks
-if (!IsAlphaSpace($name)) message_die($language['MESSAGE_ERROR'],$language['MESSAGE_NAME_ALPHA']);
-if (!IsAlphaSpace($guild)) message_die($language['MESSAGE_ERROR'],$language['MESSAGE_GUILD_ALPHA']);
-if (!IsAlphaSpace($orderby)) message_die($language['MESSAGE_ERROR'],$language['MESSAGE_ORDER_ALPHA']);
-if (!is_numeric($start)) message_die($language['MESSAGE_ERROR'],$language['MESSAGE_START_NUMERIC']);
-
-$select = "
-SELECT character_data.class, character_data.level, character_data.name, guilds.name AS guildname,
-	MAX(CASE WHEN character_skills.skill_id = 60 THEN character_skills.value ELSE 0 END) AS baking,
-	MAX(CASE WHEN character_skills.skill_id = 61 THEN character_skills.value ELSE 0 END) AS tailoring,
-	MAX(CASE WHEN character_skills.skill_id = 63 THEN character_skills.value ELSE 0 END) AS blacksmithing,
-	MAX(CASE WHEN character_skills.skill_id = 64 THEN character_skills.value ELSE 0 END) AS fletching,
-	MAX(CASE WHEN character_skills.skill_id = 65 THEN character_skills.value ELSE 0 END) AS brewing,
-	MAX(CASE WHEN character_skills.skill_id = 68 THEN character_skills.value ELSE 0 END) AS jewelry_making,
-	MAX(CASE WHEN character_skills.skill_id = 69 THEN character_skills.value ELSE 0 END) AS pottery,
-	SUM(character_skills.value) AS total
-FROM character_data
-JOIN character_skills
-	ON character_data.id = character_skills.id
-LEFT JOIN guild_members
-	ON character_data.id = guild_members.char_id 
-LEFT JOIN guilds
-	ON guilds.id = guild_members.guild_id
-";
-$where = "
-WHERE character_skills.skill_id IN (60, 61, 63, 64, 65, 68, 69)
-	AND !character_data.gm
-	AND !character_data.anon
-	AND character_data.level > 50
-	GROUP BY character_data.id
-	HAVING total >= 1700
-	ORDER BY total DESC
-";
-
-$query = $select.$where;
-if (defined('DB_PERFORMANCE')) dbp_query_stat('query', $query); //added 9/28/2014
+if (defined('DB_PERFORMANCE')) $queryStart = microtime(true);
 $results = $game_db->query($query);
-$totalchars = numRows($results);
-if (!$totalchars) message_die($language['MESSAGE_ERROR'],$language['MESSAGE_NO_RESULTS']);
+$characters = [];
+$totalchars = 0;
+foreach ($results as $row) {
+  $totalchars = (int) $row['total_chars'];
+  if ((int) $row['position'] > $start) {
+    $characters[] = $row;
+  }
+}
+$results->free();
+if (defined('DB_PERFORMANCE')) {
+  dbp_clear_buffer('query');
+  dbp_append_buffer('query', sprintf('Tradeskill leaderboard query and fetch: %.3f s', microtime(true) - $queryStart));
+}
+if (!$totalchars) message_die($language['MESSAGE_ERROR'], $language['MESSAGE_NO_RESULTS']);
 
-$query = $select.$where."LIMIT $start, $numToDisplay;";
-if (defined('DB_PERFORMANCE')) dbp_query_stat('query', $query); //added 9/28/2014
-$results = $game_db->query($query);
-
-//drop page
-$d_title = " - ".$language['PAGE_TITLES_SEARCH'];
+$title = 'Tradeskill Legends';
+$d_title = ' - ' . $title;
 include("include/header.php");
 
-//build body template
-$template->set_filenames(array(
-  'body' => 'legends_body.tpl')
-);
-
-$template->assign_vars(array(  
-  'TLP' => $tlp ? "&tlp=1" : "",
-  'ORDER_LINK' => $baselink."&start=$start&direction=".(($direction=="ASC") ? "DESC":"ASC"), 
-  'PAGINATION' => generate_pagination("$baselink&orderby=$orderby&direction=$direction", $totalchars, $numToDisplay, $start, true),
-  'L_RESULTS' => $language['SEARCH_RESULTS'],
+$template->set_filenames(['body' => 'legends_body.tpl']);
+$template->assign_vars([
+  'TITLE' => $title,
+  'TLP' => $tlp ? '&amp;tlp=1' : '',
+  'PAGINATION' => generate_pagination('legends.php?orderby=total', $totalchars, $numToDisplay, $start),
   'L_NAME' => $language['SEARCH_NAME'],
+  'L_GUILD' => $language['HEADER_GUILD'],
   'L_LEVEL' => $language['SEARCH_LEVEL'],
-  'L_CLASS' => $language['SEARCH_CLASS'],)
-);
+  'L_CLASS' => $language['SEARCH_CLASS'],
+]);
 
-if(numRows($results) > 0) {
-    foreach($results AS $row) {
-    $template->assign_block_vars("characters", array( 
-      'CLASS' => $dbclassnames[$row["class"]],	   
-      'LEVEL' => $row["level"],
-      'NAME' => $row["name"],
-      'GUILD_NAME' => (($row["guildname"]) ? "&lt;".$row["guildname"]."&gt;":"") )
-    );
-  }
+foreach ($characters as $row) {
+  $template->assign_block_vars('characters', [
+    'NAME' => htmlspecialchars($row['name'], ENT_QUOTES, 'UTF-8'),
+    'GUILD_NAME' => $row['guildname'] ? '&lt;' . htmlspecialchars($row['guildname'], ENT_QUOTES, 'UTF-8') . '&gt;' : '',
+    'LEVEL' => $row['level'],
+    'CLASS' => $dbclassnames[$row['class']],
+    'TOTAL' => $row['total'],
+    'BAKING' => $row['baking'],
+    'TAILORING' => $row['tailoring'],
+    'BLACKSMITHING' => $row['blacksmithing'],
+    'FLETCHING' => $row['fletching'],
+    'BREWING' => $row['brewing'],
+    'JEWELRY_MAKING' => $row['jewelry_making'],
+    'POTTERY' => $row['pottery'],
+  ]);
 }
 
 $template->pparse('body');
