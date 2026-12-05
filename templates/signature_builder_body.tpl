@@ -65,35 +65,35 @@
 	        <td>
 	          <select class='SigBuilder' name='statone'>
 	            <!-- BEGIN stats -->
-	            <option value='{stats.VALUE}'>{stats.TEXT}</option>
+	            <option value='{stats.VALUE}'{stats.FIRST_SELECTED}>{stats.TEXT}</option>
 	            <!-- END stats -->
 	          </select>
 	        </td>
 	        <td>	
 	          <select class='SigBuilder' name='stattwo'>
 	            <!-- BEGIN stats -->
-	            <option value='{stats.VALUE}'>{stats.TEXT}</option>
+	            <option value='{stats.VALUE}'{stats.SECOND_SELECTED}>{stats.TEXT}</option>
 	            <!-- END stats -->
 	          </select>
 	        </td>
 	        <td>	
 	          <select class='SigBuilder' name='statthree'>
 	            <!-- BEGIN stats -->
-	            <option value='{stats.VALUE}'>{stats.TEXT}</option>
+	            <option value='{stats.VALUE}'{stats.THIRD_SELECTED}>{stats.TEXT}</option>
 	            <!-- END stats -->
 	          </select>
 	        </td>
 	        <td>	
 	          <select class='SigBuilder' name='statfour'>
 	            <!-- BEGIN stats -->
-	            <option value='{stats.VALUE}'>{stats.TEXT}</option>
+	            <option value='{stats.VALUE}'{stats.FOURTH_SELECTED}>{stats.TEXT}</option>
 	            <!-- END stats -->
 	          </select>
 	        </td>
 	        <td>
 	          <select class='SigBuilder' name='statfive'>
 	            <!-- BEGIN stats -->
-	            <option value='{stats.VALUE}'>{stats.TEXT}</option>
+	            <option value='{stats.VALUE}'{stats.FIFTH_SELECTED}>{stats.TEXT}</option>
 	            <!-- END stats -->
 	          </select>
 	        </td>
@@ -112,7 +112,7 @@
 	          {L_STAT_BORDER}<br>
 	          <select class='SigBuilder' name='statborder'>
 	            <!-- BEGIN statborders -->
-	            <option value='{statborders.VALUE}'>{statborders.TEXT}</option>
+	            <option value='{statborders.VALUE}'{statborders.SELECTED}>{statborders.TEXT}</option>
 	            <!-- END statborders -->
 	          </select>
 	        </td>
@@ -126,7 +126,7 @@
 	          {L_FONT_ONE}<br>
 	          <select class='SigBuilder' name='fontone'>
 	            <!-- BEGIN font -->
-	            <option value='{font.VALUE}'>{font.TEXT}</option>
+	            <option value='{font.VALUE}'{font.NAME_SELECTED}>{font.TEXT}</option>
 	            <!-- END font -->
 	          </select>
 	        </td>
@@ -134,7 +134,7 @@
 	          {L_FONT_SIZE_ONE}<br>
 	          <select class='SigBuilder' name='sizeone' {CAN_CHANGE_FONT_SIZE}>
 	            <!-- BEGIN fontsize -->
-	            <option value='{fontsize.VALUE}'>{fontsize.TEXT}</option>
+	            <option value='{fontsize.VALUE}'{fontsize.NAME_SELECTED}>{fontsize.TEXT}</option>
 	            <!-- END fontsize -->
 	          </select>
 	        </td>
@@ -142,7 +142,7 @@
 	          {L_FONT_SHADOW_ONE}<br>
 	          <select class='SigBuilder' name='shadowone'>
 	            <option value='0'>off</option>
-	            <option value='1'>on</option>
+	            <option value='1' selected>on</option>
 	          </select>
 	        </td>
 	        <td colspan='2'>
@@ -155,7 +155,7 @@
 	          {L_FONT_TWO}<br>
 	          <select class='SigBuilder' name='fonttwo'>
 	            <!-- BEGIN font -->
-	            <option value='{font.VALUE}'>{font.TEXT}</option>
+	            <option value='{font.VALUE}'{font.SUB_SELECTED}>{font.TEXT}</option>
 	            <!-- END font -->
 	          </select>
 	        </td>
@@ -163,7 +163,7 @@
 	          {L_FONT_SIZE_TWO}<br>
 	          <select class='SigBuilder' name='sizetwo' {CAN_CHANGE_FONT_SIZE}>
 	            <!-- BEGIN fontsize -->
-	            <option value='{fontsize.VALUE}'>{fontsize.TEXT}</option>
+	            <option value='{fontsize.VALUE}'{fontsize.SUB_SELECTED}>{fontsize.TEXT}</option>
 	            <!-- END fontsize -->
 	          </select>
 	        </td>
@@ -171,7 +171,7 @@
 	          {L_FONT_SHADOW_TWO}<br>
 	          <select class='SigBuilder' name='shadowtwo'>
 	            <option value='0'>off</option>
-	            <option value='1'>on</option>
+	            <option value='1' selected>on</option>
 	          </select>
 	        </td>	
 	        <td colspan='2'>	          
@@ -184,7 +184,7 @@
 	          {L_MAIN_BACKGROUND}<br>
 	          <select class='SigBuilder' name='mainbg'>
 	            <!-- BEGIN backgrounds -->
-	            <option value='{backgrounds.VALUE}'>{backgrounds.TEXT}</option>
+	            <option value='{backgrounds.VALUE}'{backgrounds.SELECTED}>{backgrounds.TEXT}</option>
 	            <!-- END backgrounds -->
 	          </select>
 	        </td>
@@ -192,7 +192,7 @@
 	          {L_MAIN_SCREEN}<br>
 	          <select class='SigBuilder' name='mainscreen'>
 	            <!-- BEGIN screens -->
-	            <option value='{screens.VALUE}'>{screens.TEXT}</option>
+	            <option value='{screens.VALUE}'{screens.SELECTED}>{screens.TEXT}</option>
 	            <!-- END screens -->
 	          </select>
 	        </td>
@@ -200,7 +200,7 @@
 	          {L_MAIN_BORDER}<br>
 	          <select class='SigBuilder' name='border'>
 	            <!-- BEGIN borders -->
-	            <option value='{borders.VALUE}'>{borders.TEXT}</option>
+	            <option value='{borders.VALUE}'{borders.SELECTED}>{borders.TEXT}</option>
 	            <!-- END borders -->
 	          </select>
 	        </td>

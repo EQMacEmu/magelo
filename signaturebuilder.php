@@ -81,7 +81,9 @@ while (false != ($file = readdir($filehandle))) {
   if ($name[0])
     $template->assign_block_vars("font", array( 
       'TEXT' => $name[0],
-      'VALUE' => $name[0])
+      'VALUE' => $name[0],
+      'NAME_SELECTED' => $name[0] === 'freakshow' ? ' selected' : '',
+      'SUB_SELECTED' => $name[0] === 'antique' ? ' selected' : '')
     );
 }
 closedir($filehandle);
@@ -113,7 +115,8 @@ while (false != ($file = readdir($filehandle))) {
   if ($name[0])
     $template->assign_block_vars("statborders", array( 
       'TEXT' => $name[0], 
-      'VALUE' => $name[0])
+      'VALUE' => $name[0],
+      'SELECTED' => $name[0] === 'darkbub' ? ' selected' : '')
     );
 }
 closedir($filehandle);
@@ -126,7 +129,12 @@ $template->assign_block_vars("stats", array(
 foreach (array_keys(SIGNATURE_STAT_COLUMNS) as $value) {
     $template->assign_block_vars("stats", array( 
       'TEXT' => $value,
-      'VALUE' => $value)
+      'VALUE' => $value,
+      'FIRST_SELECTED' => $value === 'HP' ? ' selected' : '',
+      'SECOND_SELECTED' => $value === 'MANA' ? ' selected' : '',
+      'THIRD_SELECTED' => $value === 'AC' ? ' selected' : '',
+      'FOURTH_SELECTED' => $value === 'ATK' ? ' selected' : '',
+      'FIFTH_SELECTED' => $value === 'HASTE' ? ' selected' : '')
     );
 }
 
@@ -141,7 +149,8 @@ while (false != ($file = readdir($filehandle))) {
   if ($name[0])
     $template->assign_block_vars("borders", array(  
       'TEXT' => $name[0],
-      'VALUE' => $name[0])
+      'VALUE' => $name[0],
+      'SELECTED' => $name[0] === 'peq' ? ' selected' : '')
     );
 }
 closedir($filehandle);
@@ -157,7 +166,8 @@ while (false != ($file = readdir($filehandle))) {
   if ($name[0])
     $template->assign_block_vars("backgrounds", array(  
       'TEXT' => $name[0],
-      'VALUE' => $name[0])
+      'VALUE' => $name[0],
+      'SELECTED' => $name[0] === 'leather' ? ' selected' : '')
     );
 }
 closedir($filehandle);
@@ -173,7 +183,8 @@ while (false != ($file = readdir($filehandle))) {
   if ($name[0])
     $template->assign_block_vars("screens", array(  
       'TEXT' => $name[0],
-      'VALUE' => $name[0])
+      'VALUE' => $name[0],
+      'SELECTED' => $name[0] === 'paper' ? ' selected' : '')
     );
 }
 closedir($filehandle);
@@ -182,7 +193,9 @@ closedir($filehandle);
 for ($i = 5; $i <= 40; $i++ ) {
     $template->assign_block_vars("fontsize", array(  
       'TEXT' => $i,
-      'VALUE' => $i)
+      'VALUE' => $i,
+      'NAME_SELECTED' => $i === 22 ? ' selected' : '',
+      'SUB_SELECTED' => $i === 12 ? ' selected' : '')
     );
 }
 
