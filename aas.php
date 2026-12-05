@@ -32,34 +32,85 @@ define('INCHARBROWSER', true);
 include_once("include/config.php");
 include_once("include/debug.php");
 include_once("include/sql.php");
-include_once("include/profile.php");
 include_once("include/global.php");
 include_once("include/language.php");
 include_once("include/functions.php");
 
 global $game_db;
 
-//if character name isnt provided post error message and exit
-if(empty($_GET['char'])) message_die($language['MESSAGE_ERROR'],$language['MESSAGE_NO_CHAR']);
-else $charName = $_GET['char'];
+if (empty($_GET['char'])) {
+  message_die($language['MESSAGE_ERROR'], $language['MESSAGE_NO_CHAR']);
+}
+if (!is_string($_GET['char']) || !IsAlphaSpace($_GET['char'])) {
+  message_die($language['MESSAGE_ERROR'], $language['MESSAGE_NAME_ALPHA']);
+}
 
-//character initializations - rewritten 9/28/2014
-$char = new profile($charName); //the profile class will sanitize the character name
-$charID = $char->char_id(); 
-$name = $char->GetValue('name');
-$mypermission = GetPermissions($char->GetValue('gm'), $char->GetValue('anon'));
+$escapedName = $game_db->real_escape_string($_GET['char']);
+$gmAllowed = (int) (bool) GetPermissions(1, 0)['AAs'];
+$roleplayAllowed = (int) (bool) GetPermissions(0, 2)['AAs'];
+$anonAllowed = (int) (bool) GetPermissions(0, 1)['AAs'];
+$defaultAllowed = (int) (bool) GetPermissions(0, 0)['AAs'];
 
-//block view if user level doesnt have permission
-if (!$mypermission['AAs']) message_die($language['MESSAGE_ERROR'],$language['MESSAGE_ITEM_NO_VIEW']);
+// Keep the character row even when the guest cannot see any abilities.
+// Purchases store rank-specific IDs. If slots resolve to the same base ID, use the last slot.
+$query = <<<SQL
+SELECT c.name AS character_name, c.gm, c.anon, c.aa_points,
+       d.type, d.name, d.cost, d.cost_inc, d.max_level,
+       COALESCE((
+           SELECT p.aa_value
+           FROM character_alternate_abilities AS p
+           WHERE p.id = c.id AND d.skill_id =
+               CASE WHEN p.aa_value <= 1 THEN p.aa_id
+                    ELSE CAST(p.aa_id AS SIGNED) - CAST(p.aa_value AS SIGNED) + 1 END
+           ORDER BY p.slot DESC
+           LIMIT 1
+       ), 0) AS owned_rank
+FROM character_data AS c
+LEFT JOIN altadv_vars AS d
+       ON d.type BETWEEN 1 AND 5
+      AND (d.classes & (1 << c.class)) <> 0
+      AND d.eqmacid NOT IN (14, 22, 51, 54, 59, 83, 88, 91,
+                            92, 93, 95, 96, 99, 105, 106, 145)
+      AND CASE WHEN c.gm <> 0 THEN {$gmAllowed}
+               WHEN c.anon = 2 THEN {$roleplayAllowed}
+               WHEN c.anon = 1 THEN {$anonAllowed}
+               ELSE {$defaultAllowed} END
+WHERE c.name = '{$escapedName}'
+ORDER BY d.type, d.eqmacid
+SQL;
 
-//rewritten to replace character blob - 9/929/3014
-//this probably needs the logic rethought, this is a bandaid
-$temp = $char->GetTable("character_alternate_abilities");
-$aa_array = array();
-foreach($temp as $key => $value)
-{
-   $parent_id = $value["aa_value"] <= 1 ? $value["aa_id"] : $value["aa_id"] - ($value["aa_value"] - 1);
-   $aa_array[$parent_id] = $value["aa_value"];
+if (defined('DB_PERFORMANCE')) $queryStart = microtime(true);
+try {
+  $result = $game_db->query($query);
+  if ($result === false) {
+    throw new RuntimeException('AA query failed.', $game_db->errno);
+  }
+} catch (RuntimeException $e) {
+  error_log('Magelo AA query failed (database error ' . $e->getCode() . ').');
+  message_die('Database error', 'Unable to read character data.');
+}
+
+$character = null;
+$abilitiesByTab = [];
+foreach ($result as $row) {
+  $character ??= $row;
+  if ($row['type'] !== null) {
+    $abilitiesByTab[$row['type']][] = $row;
+  }
+}
+$result->free();
+if (defined('DB_PERFORMANCE')) {
+  dbp_clear_buffer('query');
+  dbp_append_buffer('query', sprintf('AA query and fetch: %.3f s', microtime(true) - $queryStart));
+}
+
+if ($character === null) {
+  message_die($language['MESSAGE_ERROR'], $language['MESSAGE_NO_FIND']);
+}
+$name = $character['character_name'];
+$mypermission = GetPermissions($character['gm'], $character['anon']);
+if (!$mypermission['AAs']) {
+  message_die($language['MESSAGE_ERROR'], $language['MESSAGE_ITEM_NO_VIEW']);
 }
 
 $aatabs = array();
@@ -97,13 +148,8 @@ foreach ($aatabs as $key => $value) {
   );
   $Display = "none";
 
-  // pull the classes AA's from the DB
-  $query = "SELECT skill_id, name, cost, cost_inc, max_level FROM altadv_vars WHERE type = ".$key." AND (classes & 1 << ".$char->GetValue('class').") != 0 AND eqmacid not in (14, 22, 51, 54, 59, 83, 88, 91, 92, 93, 95, 96, 99, 105, 106, 145) ORDER BY eqmacid";
-
-  if (defined('DB_PERFORMANCE')) dbp_query_stat('query', $query); //added 9/28/2014
-  $results = $game_db->query($query);
-  foreach($results AS $row) {
-    $rank = $aa_array[$row['skill_id']] ?? 0;
+  foreach ($abilitiesByTab[$key] ?? [] as $row) {
+    $rank = (int) $row['owned_rank'];
     //calculate cost
     for($i = 1 ; $i <= $rank ; $i++) {
       $SpentAA += $row['cost'] + ($row['cost_inc'] * ($i - 1));
@@ -124,7 +170,7 @@ foreach ($aatabs as $key => $value) {
 $template->assign_vars(array(  
   'TLP' => $tlp ? "&tlp=1" : "",
   'NAME' => $name,
-  'AA_POINTS' => $char->GetValue("aa_points"), //added underscore 9/26/2014
+  'AA_POINTS' => $character['aa_points'],
   'POINTS_SPENT' => $SpentAA,
 
   'L_ALTERNATE_ABILITIES' => $language['AAS_ALTERNATE_ABILITIES'], 
