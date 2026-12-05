@@ -22,7 +22,7 @@ if ( !defined('INCHARBROWSER') )
 {
 	die("Hacking attempt");
 }
-global $tlp, $mytitle, $version, $adscript;
+global $tlp, $mytitle, $version, $adscript, $blockcharmove, $blockbazaar;
 include_once(__DIR__ . "/config.php");
 
 $template->set_filenames(array(
@@ -45,6 +45,13 @@ $template->assign_vars(array(
   'L_REPORT_ERRORS' => $language['HEADER_REPORT_ERRORS'],
   'L_HELP' => $language ['HEADER_HELP'])
 );
+
+if (!$blockcharmove) {
+  $template->assign_block_vars('charmove_link', array());
+}
+if (!$blockbazaar) {
+  $template->assign_block_vars('bazaar_link', array());
+}
 
 $template->pparse('header');
 
