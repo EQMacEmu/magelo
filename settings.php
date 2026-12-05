@@ -47,8 +47,6 @@ $l_users = array (
   'ROLEPLAY' 		=> $language['SETTINGS_USERS_RP'],
   'ANON' 		=> $language['SETTINGS_USERS_ANON'],
   'GM' 			=> $language['SETTINGS_USERS_GM'],
-  'PUBLIC' 		=> $language['SETTINGS_USERS_PUBLIC'],
-  'PRIVATE' 		=> $language['SETTINGS_USERS_PRIVATE'],
 );
 
 //drop page

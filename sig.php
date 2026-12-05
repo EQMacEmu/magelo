@@ -152,7 +152,7 @@ else $charName = $_GET['char'];
 //character initializations - rewritten 9/28/2014
 $char = new profile($charName, 'png_message_die'); //the profile class will sanitize the character name
 $charID = $char->char_id(); 
-$mypermission = GetPermissions($char->GetValue('gm'), $char->GetValue('anon'), $char->char_id());
+$mypermission = GetPermissions($char->GetValue('gm'), $char->GetValue('anon'));
 
 //block view if user level doesnt have permission
 if ($mypermission['signatures'] && !isAdmin()) png_message_die($language['MESSAGE_ERROR'],$language['MESSAGE_ITEM_NO_VIEW']);

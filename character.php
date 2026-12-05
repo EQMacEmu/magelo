@@ -30,223 +30,58 @@ include_once("include/sql.php");
 include_once("include/global.php");
 include_once("include/language.php");
 include_once("include/functions.php");
-include_once("include/profile.php");
+include_once("include/inventory_profile.php");
 include_once("include/itemclass.php");
-include_once("include/statsclass.php");
-include_once("include/calculatestats.php");
 
 global $game_db;
-																							
-//if character name isnt provided post error message and exit
-if(empty($_GET['char'])) message_die($language['MESSAGE_ERROR'],$language['MESSAGE_NO_CHAR']);
-else $charName = $_GET['char'];
 
-//character initializations - rewritten 9/28/2014
-$char = new profile($charName); //the profile class will sanitize the character name
-$charID = $char->char_id(); 
-$gm = $char->GetValue('gm');
-$mypermission = GetPermissions($gm, $char->GetValue('anon'), $char->char_id());
-
-//block view if user level doesnt have permission
-if ($mypermission['inventory'] && !isAdmin()) message_die($language['MESSAGE_ERROR'],$language['MESSAGE_ITEM_NO_VIEW']);
-
-//load profile information for the character
-$name 		= $char->GetValue('name');
-$last_name 	= $char->GetValue('last_name');
-$title 		= $char->GetValue('title');
-$level 		= $char->GetValue('level');
-$deity 		= $char->GetValue('deity');
-$baseSTR 	= $char->GetValue('str'); //changed stats to lowercase 9/26/2014
-$baseSTA 	= $char->GetValue('sta');
-$baseAGI 	= $char->GetValue('agi');
-$baseDEX 	= $char->GetValue('dex');
-$baseWIS 	= $char->GetValue('wis');
-$baseINT 	= $char->GetValue('int');
-$baseCHA 	= $char->GetValue('cha');
-$defense 	= $char->GetValue('defense'); //TODO multi row table
-$offense 	= $char->GetValue('offense'); //TODO multi row table
-$race 		= $char->GetValue('race');
-$class 		= $char->GetValue('class');
-$pp 		= $char->GetValue('platinum');
-$gp 		= $char->GetValue('gold');
-$sp 		= $char->GetValue('silver');
-$cp 		= $char->GetValue('copper');
-$bpp 		= $char->GetValue('platinum_bank');
-$bgp 		= $char->GetValue('gold_bank');
-$bsp 		= $char->GetValue('silver_bank');
-$bcp 		= $char->GetValue('copper_bank'); 
-
-// solar: new stats 2020-12-21
-$query = "SELECT
-  weight,
-  aa_points_unspent,
-  aa_points_spent,
-  
-  hp_regen_standing_base,
-  hp_regen_sitting_base,
-  hp_regen_resting_base,
-  hp_regen_standing_total,
-  hp_regen_sitting_total,
-  hp_regen_resting_total,
-  hp_regen_item,
-  hp_regen_item_cap,
-  hp_regen_aa,
-  
-  mana_regen_standing_base,
-  mana_regen_sitting_base,
-  mana_regen_standing_total,
-  mana_regen_sitting_total,
-  mana_regen_item,
-  mana_regen_item_cap,
-  mana_regen_aa,
-  
-  hp_max_total,
-  hp_max_item,
-  
-  mana_max_total,
-  mana_max_item,
-  
-  ac_total,
-  ac_item,
-  ac_shield,
-  ac_avoidance,
-  ac_mitigation,
-  
-  atk_total,
-  atk_item,
-  atk_item_cap,
-  atk_offense,
-  atk_tohit,
-  
-  STR_total,
-  STR_base,
-  STR_item,
-  STR_aa,
-  STR_cap,
-  
-  STA_total,
-  STA_base,
-  STA_item,
-  STA_aa,
-  STA_cap,
-  
-  AGI_total,
-  AGI_base,
-  AGI_item,
-  AGI_aa,
-  AGI_cap,
-  
-  DEX_total,
-  DEX_base,
-  DEX_item,
-  DEX_aa,
-  DEX_cap,
-
-  CHA_total,
-  CHA_base,
-  CHA_item,
-  CHA_aa,
-  CHA_cap,
-  
-  INT_total,
-  INT_base,
-  INT_item,
-  INT_aa,
-  INT_cap,
-  
-  WIS_total,
-  WIS_base,
-  WIS_item,
-  WIS_aa,
-  WIS_cap,
-  
-  MR_total,
-  MR_item,
-  MR_aa,
-  MR_cap,
-  
-  FR_total,
-  FR_item,
-  FR_aa,
-  FR_cap,
-  
-  CR_total,
-  CR_item,
-  CR_aa,
-  CR_cap,
-  
-  DR_total,
-  DR_item,
-  DR_aa,
-  DR_cap,
-  
-  PR_total,
-  PR_item,
-  PR_aa,
-  PR_cap,
-  
-  damage_shield_item,
-  haste_item
-FROM character_magelo_stats
-WHERE id = $charID";
-if (defined('DB_PERFORMANCE')) dbp_query_stat('query', $query); //added 9/28/2014
-$results = $game_db->query($query);
-$character_magelo_stats = $results->fetch_assoc();
-if (!$character_magelo_stats) {
-  // A character can exist before its first stats snapshot.
-  $character_magelo_stats = array_fill_keys(array_column($results->fetch_fields(), 'name'), null);
+if (empty($_GET['char'])) {
+  message_die($language['MESSAGE_ERROR'], $language['MESSAGE_NO_CHAR']);
+}
+if (!is_string($_GET['char']) || !IsAlphaSpace($_GET['char'])) {
+  message_die($language['MESSAGE_ERROR'], $language['MESSAGE_NAME_ALPHA']);
 }
 
-//load guild name
-$guild_name = '';
-//rewritten because the guild id was removed from the profile 9/26/2014
-$query = "SELECT guilds.name, guild_members.rank, guild_members.banker
-          FROM guilds
-          JOIN guild_members
-          ON guilds.id = guild_members.guild_id
-          WHERE guild_members.char_id = $charID LIMIT 1";
-if (defined('DB_PERFORMANCE')) dbp_query_stat('query', $query); //added 9/28/2014
-$results = $game_db->query($query);
-
-if(numRows($results) != 0)
-{
-  $row = fetchRows($results);
-  $guild_name = $row[0]['name'];
-  $guild_rank = $guildranks[$row[0]['rank']];
-  $guild_banker = $row[0]['banker'];
-  if ($guild_banker ) {
-    $mypermission['bags'] = 0;
-    $mypermission['bank'] = 0;
-  }
+if (defined('DB_PERFORMANCE')) $profileStart = microtime(true);
+try {
+  $profile = loadInventoryProfile($game_db, $_GET['char']);
+} catch (RuntimeException $e) {
+  error_log('Magelo inventory profile read failed (' . $e->getCode() . '): ' . $e->getMessage());
+  message_die('Database error', 'Unable to read character data.');
+}
+if (defined('DB_PERFORMANCE')) {
+  dbp_clear_buffer('query');
+  dbp_append_buffer('query', sprintf('Inventory profile query and fetch: %.3f s', microtime(true) - $profileStart));
 }
 
-// place where all the items stats are added up
-$itemstats = new stats();
+$character = $profile['character'];
+if ($character === null) {
+  message_die($language['MESSAGE_ERROR'], $language['MESSAGE_NO_FIND']);
+}
+$mypermission = GetPermissions($character['gm'], $character['anon']);
+if ($mypermission['inventory'] && !isAdmin()) {
+  message_die($language['MESSAGE_ERROR'], $language['MESSAGE_ITEM_NO_VIEW']);
+}
 
-// holds all of the items and info about them
-$allitems = array();
+$currency = $profile['currency'];
+if ($currency === null) {
+  message_die('profile.php', sprintf($language['MESSAGE_PROF_NOROWS'], 'character_currency'));
+}
+$character_magelo_stats = $profile['stats'];
+$guild_name = $profile['guild']['name'] ?? '';
+if (!empty($profile['guild']['banker'])) {
+  $mypermission['bags'] = 0;
+  $mypermission['bank'] = 0;
+}
 
-// pull characters inventory slotid is loaded as
-// "myslot" since items table also has a slotid field.
-$query = "SELECT items.*, character_inventory.slotid AS myslot from items, character_inventory where character_inventory.id = '$charID' AND  items.id = character_inventory.itemid";
-if (defined('DB_PERFORMANCE')) dbp_query_stat('query', $query); //added 9/28/2014
-$results = $game_db->query($query);
-// loop through inventory results saving Name, Icon, and preload HTML for each
-// item to be pasted into its respective div later
-foreach($results AS $row) {
-  $tempitem = new item($row);
-
-  if ($tempitem->type() == EQUIPMENT)
-    $itemstats->additem($row);
-
-  if ($tempitem->type() == EQUIPMENT || $tempitem->type() == INVENTORY)
-    $itemstats->addWT($row['weight']);
-
-  $allitems[$tempitem->slot()] = $tempitem;
+$allitems = [];
+foreach ($profile['items'] as $row) {
+  $item = new item($row);
+  $allitems[$item->slot()] = $item;
 }
 
 //drop page
-$d_title = " - ".$name.$language['PAGE_TITLES_CHARACTER'];
+$d_title = " - ".$character['name'].$language['PAGE_TITLES_CHARACTER'];
 include("include/header.php");
 
 //build body template
@@ -256,7 +91,7 @@ $template->set_filenames(array(
 
 $template->assign_vars(array(  
   'TLP' => $tlp ? "&tlp=1" : "",
-  'HIGHLIGHT_GM' => (($highlightgm && $gm)? "GM":""),
+  'HIGHLIGHT_GM' => (($highlightgm && $character['gm'])? "GM":""),
   'REGEN' => $character_magelo_stats['hp_regen_item'],
   'REGEN_cap' => $character_magelo_stats['hp_regen_item_cap'],
   'FT' => $character_magelo_stats['mana_regen_item'],
@@ -265,15 +100,15 @@ $template->assign_vars(array(
   'HASTE' => $character_magelo_stats['haste_item'],
   'ATK_item' => $character_magelo_stats['atk_item'],
   'ATK_item_cap' => $character_magelo_stats['atk_item_cap'],
-  'FIRST_NAME' => $name,
-  'LAST_NAME' => $last_name,
-  'TITLE' => $title,
+  'FIRST_NAME' => $character['name'],
+  'LAST_NAME' => $character['last_name'],
+  'TITLE' => $character['title'],
   'GUILD_NAME' => $guild_name,
-  'LEVEL' => $level,
-  'CLASS' => $dbclassnames[$class],
-  'RACE' => $dbracenames[$race],
-  'CLASS_NUM' => $class,
-  'DEITY' => $dbdeities[$deity],
+  'LEVEL' => $character['level'],
+  'CLASS' => $dbclassnames[$character['class']],
+  'RACE' => $dbracenames[$character['race']],
+  'CLASS_NUM' => $character['class'],
+  'DEITY' => $dbdeities[$character['deity']],
   'HP' => $character_magelo_stats['hp_max_total'],
   'MANA' => $character_magelo_stats['mana_max_total'],
   'AC' => $character_magelo_stats['ac_total'],
@@ -307,14 +142,14 @@ $template->assign_vars(array(
   'DISEASE_cap' => $character_magelo_stats['DR_cap'],
   'COLD_cap' => $character_magelo_stats['CR_cap'],
   'WEIGHT' => $character_magelo_stats['weight'],
-  'PP' => (($mypermission['coininventory'])?$language['MESSAGE_DISABLED']:$pp),
-  'GP' => (($mypermission['coininventory'])?$language['MESSAGE_DISABLED']:$gp),
-  'SP' => (($mypermission['coininventory'])?$language['MESSAGE_DISABLED']:$sp),
-  'CP' => (($mypermission['coininventory'])?$language['MESSAGE_DISABLED']:$cp),
-  'BPP' => (($mypermission['coinbank'])?$language['MESSAGE_DISABLED']:$bpp),
-  'BGP' => (($mypermission['coinbank'])?$language['MESSAGE_DISABLED']:$bgp),
-  'BSP' => (($mypermission['coinbank'])?$language['MESSAGE_DISABLED']:$bsp),
-  'BCP' => (($mypermission['coinbank'])?$language['MESSAGE_DISABLED']:$bcp),
+  'PP' => (($mypermission['coininventory'])?$language['MESSAGE_DISABLED']:$currency['platinum']),
+  'GP' => (($mypermission['coininventory'])?$language['MESSAGE_DISABLED']:$currency['gold']),
+  'SP' => (($mypermission['coininventory'])?$language['MESSAGE_DISABLED']:$currency['silver']),
+  'CP' => (($mypermission['coininventory'])?$language['MESSAGE_DISABLED']:$currency['copper']),
+  'BPP' => (($mypermission['coinbank'])?$language['MESSAGE_DISABLED']:$currency['platinum_bank']),
+  'BGP' => (($mypermission['coinbank'])?$language['MESSAGE_DISABLED']:$currency['gold_bank']),
+  'BSP' => (($mypermission['coinbank'])?$language['MESSAGE_DISABLED']:$currency['silver_bank']),
+  'BCP' => (($mypermission['coinbank'])?$language['MESSAGE_DISABLED']:$currency['copper_bank']),
  
   'L_HEADER_INVENTORY' => $language['CHAR_INVENTORY'],
   'L_HEADER_BANK' => $language['CHAR_BANK'],

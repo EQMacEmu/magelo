@@ -40,6 +40,17 @@ function GetFieldByQuery($field, $query) {
 	return $row[$field] ?? "";
 }
 
+function GetItemSpellName($item, $effect) {
+	global $tbspells;
+	$nameField = $effect . '_name';
+	if (array_key_exists($nameField, $item)) {
+		return $item[$nameField] ?? "";
+	}
+	// Bazaar rows contain the effect ID without the joined spell name.
+	$spellId = (int)$item[$effect . 'effect'];
+	return GetFieldByQuery("name", "SELECT name FROM $tbspells WHERE id=$spellId");
+}
+
 function strtolower_ucfirst($txt) {
 	if ($txt=="") { return $txt; }
 	else {
@@ -150,7 +161,7 @@ function getsize($val) {
 /** Returns an items stats formatted for display. */
 
 function GetItem($item) {
-	global $dbelements, $dbskills, $dam2h, $dbitypes, $tbspells, $tbraces, $dbbodytypes, $dbbardskills, $dbbagtypes;
+	global $dbelements, $dbskills, $dam2h, $dbitypes, $tbraces, $dbbodytypes, $dbbardskills, $dbbagtypes;
 
 	//return buffer, build item here
 	$Output = "";
@@ -246,7 +257,7 @@ function GetItem($item) {
 
 	//item proc
 	if (($item["proceffect"]>0) AND ($item["proceffect"]<65535) AND ($item["proceffect"]!=$item["worneffect"])) {
-		$Output .= $tab."Effect: <a href='".$spellurl.$item["proceffect"]."' target='_blank'>".GetFieldByQuery("name","SELECT name FROM $tbspells WHERE id=".$item["proceffect"])."</a>";
+		$Output .= $tab."Effect: <a href='".$spellurl.$item["proceffect"]."' target='_blank'>".GetItemSpellName($item, "proc")."</a>";
 		$Output .= "&nbsp;(Combat)";
 		$Output .= " <i>(Level ".$item["proclevel2"].")</i>";
 		$Output .= "<br>\n";
@@ -343,7 +354,7 @@ function GetItem($item) {
 
 	// worn effect
 	if (($item["worneffect"]>0) AND ($item["worneffect"]<65535)) {
-		$Output .= $tab."Effect: <a href='".$spellurl.$item["worneffect"]."' target='_blank'>".GetFieldByQuery("name","SELECT name FROM $tbspells WHERE id=".$item["worneffect"])."</a>";
+		$Output .= $tab."Effect: <a href='".$spellurl.$item["worneffect"]."' target='_blank'>".GetItemSpellName($item, "worn")."</a>";
 		$Output .= "&nbsp;(Worn)";
 		$Output .= " <i>(Level ".$item["wornlevel"].")</i>";
 		$Output .= "<br>\n";
@@ -351,14 +362,14 @@ function GetItem($item) {
 
 	// focus effect
 	if (($item["focuseffect"]>0) AND ($item["focuseffect"]<65535)) {
-		$Output .= $tab."Focus: <a href='".$spellurl.$item["focuseffect"]."' target='_blank'>".GetFieldByQuery("name","SELECT name FROM $tbspells WHERE id=".$item["focuseffect"])."</a>";
+		$Output .= $tab."Focus: <a href='".$spellurl.$item["focuseffect"]."' target='_blank'>".GetItemSpellName($item, "focus")."</a>";
 		if ($item["focuslevel"]>0) { $Output .= " <i>(Level ".$item["focuslevel"].")</i>";  }
 		$Output .= "<br>\n";
 	}
 
 	// clicky effect
 	if (($item["clickeffect"]>0) AND ($item["clickeffect"]<65535)) {
-		$Output .= $tab."Effect: <a href='".$spellurl.$item["clickeffect"]."' target='_blank'>".GetFieldByQuery("name","SELECT name FROM $tbspells WHERE id=".$item["clickeffect"])."</a>";
+		$Output .= $tab."Effect: <a href='".$spellurl.$item["clickeffect"]."' target='_blank'>".GetItemSpellName($item, "click")."</a>";
 		$Output .= "&nbsp;(";
 		if ($item["clicktype"]==1) { $Output .= "Any Slot, "; }
 		if ($item["clicktype"]==4) { $Output .= "Must Equip, ";	}
@@ -400,7 +411,7 @@ function GetItem($item) {
 
 	// scroll
 	if (($item["scrolleffect"]>0) AND ($item["scrolleffect"]<65535)) {
-		$Output .= $tab."Effect: <a href='".$spellurl.$item["scrolleffect"]."' target='_blank'>".GetFieldByQuery("name","SELECT name FROM $tbspells WHERE id=".$item["scrolleffect"])."</a>";
+		$Output .= $tab."Effect: <a href='".$spellurl.$item["scrolleffect"]."' target='_blank'>".GetItemSpellName($item, "scroll")."</a>";
 		$Output .= "<br>\n";
 	}
 

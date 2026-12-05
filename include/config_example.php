@@ -83,10 +83,6 @@ $charmovezones = array(
 /*****************************************************
 **  permissions for each user level. ALL applies to **
 **  users other than ROLEPLAY, ANON, and GM         **
-**  PUBLIC/PRIVATE are turned on using a quest      **
-**  variable. For more information there is a       **
-**  readme and example quest file in the Quest      **
-**  Permissions directory.                          **
 **      0 = display       1 = block                 **
 *****************************************************/
 $permissions = array(
@@ -149,36 +145,6 @@ $permissions = array(
     'skills'            => 1,
     'languageskills'    => 1,
     'keys'              => 1,
-    'signatures'        => 0),
-'PUBLIC' => array(
-    'inventory'         => 0,
-    'coininventory'     => 1,
-    'coinbank'          => 1,
-    'bags'              => 1,
-    'bank'              => 1,
-    'corpses'           => 1,
-    'flags'             => 0,
-    'AAs'               => 0,
-    'factions'          => 0,
-    'advfactions'       => 0,
-    'skills'            => 1,
-    'languageskills'    => 0,
-    'keys'              => 0,
-    'signatures'        => 0),
-'PRIVATE' => array(
-    'inventory'         => 0,
-    'coininventory'     => 1,
-    'coinbank'          => 1,
-    'bags'              => 1,
-    'bank'              => 1,
-    'corpses'           => 1,
-    'flags'             => 0,
-    'AAs'               => 0,
-    'factions'          => 0,
-    'advfactions'       => 0,
-    'skills'            => 1,
-    'languageskills'    => 0,
-    'keys'              => 0,
     'signatures'        => 0)
 );
 /*****************************************************/

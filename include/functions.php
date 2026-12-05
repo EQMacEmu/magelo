@@ -126,17 +126,9 @@ function dbp_dump_buffer($index) {
    return "<div class='db_dump'>\n".$dbp_output_buffer[$index]."</div>\n";
 }
 
-function GetPermissions($gm, $anonlevel, $char_id) {
-	global $permissions, $game_db;
-         
-   $query = "SELECT value FROM quest_globals WHERE charid = $char_id and name = 'charbrowser_profile';";
-   if (defined('DB_PERFORMANCE')) dbp_query_stat('query', $query); //added 9/28/2014
-	$results = $game_db->query($query);
-	if (numRows($results)) {
-		$row = fetchRows($results);
-	   if ($row[0]['value'] == 1) return $permissions['PUBLIC'];
-	   if ($row[0]['value'] == 2) return $permissions['PRIVATE'];
-   }
+function GetPermissions($gm, $anonlevel) {
+	global $permissions;
+
 	if ($gm) return $permissions['GM'];
 	if ($anonlevel == 2)  return $permissions['ROLEPLAY'];
 	if ($anonlevel == 1)  return $permissions['ANON'];
